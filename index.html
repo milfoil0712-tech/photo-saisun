@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1764ce">
 <meta name="apple-mobile-web-app-title" content="写真採寸メモ">
 <link rel="apple-touch-icon" href="./B02BB692-0998-41D8-8BBF-3A1655606553.png?v=120">
@@ -170,9 +170,12 @@ input:focus,textarea:focus{outline:0;border-color:#6880ee;box-shadow:0 0 0 3px #
  .workspace.fullEdit .editControls .stampSizeBar{grid-column:1/-1}
  .workspace.fullEdit .stampPicker select{min-height:36px}
 }
+/* Keep the page at 100%; the photo canvas retains its own transform-based zoom. */
+html,body{touch-action:pan-x pan-y}
+select{font-size:16px!important}
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.25</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.26</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">🖼️ 写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
 <section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div id="stampPicker" class="stampPicker hidden" data-category="symbol"><select id="stampCategory" aria-label="スタンプのカテゴリ" disabled><option value="defect">是正・不具合</option><option value="work">施工指示</option><option value="check">検査・進捗</option><option value="build">建築専門</option><option value="symbol" selected>記号</option><option value="memo">自由メモ</option></select><select id="memoToggle" aria-label="スタンプを選ぶ" disabled><option value="stamp:○">○</option></select></div><div class="row tools contextTools" id="contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
@@ -598,10 +601,20 @@ stage.addEventListener('pointerup',e=>{if(!mouse||e.pointerId!==mouse.id||e.poin
 stage.addEventListener('pointercancel',e=>{if(mouse&&e.pointerId===mouse.id)mouse=null});
 stage.addEventListener('lostpointercapture',e=>{if(mouse&&e.pointerId===mouse.id)mouse=null});
 let touch=null;
+// Block native page zoom, including Safari gesture events; do not stop propagation,
+// so the photo's own pinch and +/- zoom still work. Single-finger scrolling is untouched.
+function blockPagePinch(e){if(e.touches.length>1&&e.cancelable)e.preventDefault()}
+document.addEventListener('touchstart',blockPagePinch,{capture:true,passive:false});
+document.addEventListener('touchmove',blockPagePinch,{capture:true,passive:false});
+for(const event of ['gesturestart','gesturechange','gestureend']){
+ document.addEventListener(event,e=>{if(e.cancelable)e.preventDefault()},{capture:true,passive:false});
+}
+// Only a gesture whose fingers both started on the photo area may zoom the photo.
+function photoTouchesOnly(ts){return !!img&&ts.length===2&&Array.from(ts).every(t=>stage.contains(t.target))}
 function touchPair(ts){const a=ts[0],b=ts[1];return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}}
 function pinchStart(ts){const p=touchPair(ts),r=stage.getBoundingClientRect();touch.pinched=true;touch.moved=true;touch.pinch={distance:p.d,zoom,ix:(p.x-r.left-r.width/2-panX)/zoom,iy:(p.y-r.top-r.height/2-panY)/zoom}}
-stage.addEventListener('touchstart',e=>{if(!img)return;const t=e.touches[0];if(!touch)touch={id:t.identifier,x:t.clientX,y:t.clientY,panX,panY,scrollY:window.scrollY,startZoom:zoom,moved:false,pinched:false,pinch:null};if(e.touches.length>=2){if(e.cancelable)e.preventDefault();pinchStart(e.touches)}else if(zoom>1.001&&e.cancelable)e.preventDefault()},{passive:false});
-stage.addEventListener('touchmove',e=>{if(!touch||!img)return;if(e.touches.length>=2){if(!e.cancelable){touch.moved=true;touch.pinched=true;return}e.preventDefault();if(!touch.pinch)pinchStart(e.touches);const p=touchPair(e.touches),r=stage.getBoundingClientRect(),g=touch.pinch;zoom=Math.max(1,Math.min(5,g.zoom*p.d/g.distance));panX=p.x-r.left-r.width/2-g.ix*zoom;panY=p.y-r.top-r.height/2-g.iy*zoom;applyZoom();return}if(touch.pinched){if(e.cancelable&&zoom>1.001)e.preventDefault();return}const t=e.touches[0];if(!t)return;const dx=t.clientX-touch.x,dy=t.clientY-touch.y;if(Math.hypot(dx,dy)>9)touch.moved=true;if(touch.startZoom>1.001){if(e.cancelable)e.preventDefault();if(touch.moved){panX=touch.panX+dx;panY=touch.panY+dy;applyZoom()}}// At 100%, allow the browser's native page scroll.
+stage.addEventListener('touchstart',e=>{if(!img)return;const t=e.touches[0];if(!touch)touch={id:t.identifier,x:t.clientX,y:t.clientY,panX,panY,scrollY:window.scrollY,startZoom:zoom,moved:false,pinched:false,pinch:null};if(e.touches.length>=2){if(e.cancelable)e.preventDefault();if(photoTouchesOnly(e.touches))pinchStart(e.touches);else{touch.moved=true;touch.pinched=true;touch.pinch=null}}else if(zoom>1.001&&e.cancelable)e.preventDefault()},{passive:false});
+stage.addEventListener('touchmove',e=>{if(!touch||!img)return;if(e.touches.length>=2){if(e.cancelable)e.preventDefault();if(!photoTouchesOnly(e.touches)){touch.moved=true;touch.pinched=true;touch.pinch=null;return}if(!touch.pinch)pinchStart(e.touches);const p=touchPair(e.touches),r=stage.getBoundingClientRect(),g=touch.pinch;zoom=Math.max(1,Math.min(5,g.zoom*p.d/g.distance));panX=p.x-r.left-r.width/2-g.ix*zoom;panY=p.y-r.top-r.height/2-g.iy*zoom;applyZoom();return}if(touch.pinched){if(e.cancelable&&zoom>1.001)e.preventDefault();return}const t=e.touches[0];if(!t)return;const dx=t.clientX-touch.x,dy=t.clientY-touch.y;if(Math.hypot(dx,dy)>9)touch.moved=true;if(touch.startZoom>1.001){if(e.cancelable)e.preventDefault();if(touch.moved){panX=touch.panX+dx;panY=touch.panY+dy;applyZoom()}}// At 100%, allow the browser's native page scroll.
 },{passive:false});
 stage.addEventListener('touchend',e=>{if(!touch)return;if(e.touches.length>0){touch.moved=true;touch.pinched=true;return}const t=e.changedTouches[0],tap=t&&!touch.moved&&!touch.pinched&&Math.hypot(t.clientX-touch.x,t.clientY-touch.y)<=9&&Math.abs(window.scrollY-touch.scrollY)<3;touch=null;if(tap&&editMode){if(e.cancelable)e.preventDefault();tapAt(t)}},{passive:false});
 stage.addEventListener('touchcancel',()=>{touch=null});
