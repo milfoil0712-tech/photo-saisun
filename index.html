@@ -202,7 +202,7 @@ body.fullEditActive .sticky{visibility:hidden;pointer-events:none}
  .sticky .dockGroup{grid-template-columns:1fr 1fr}
 }
 
-/* v1.29: mirror-calculator visual language; preserve all photo/editor behavior. */
+/* v1.30: tightly anchored dimension labels; preserve all photo/editor behavior. */
 :root{--ink:#162232;--secondary:#465364;--page:#eceff2;--line:#b7c1cc;--rule:#dce1e7;--surface:#fff;--quiet:#f3f5f7;--danger:#b72031}
 body{background:var(--page);color:var(--ink)}
 .header{padding:22px max(14px,calc((100% - 732px)/2)) 12px;background:var(--page);color:var(--ink);box-shadow:none;gap:8px;align-items:center}
@@ -271,7 +271,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">Ver.1.29</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">Ver.1.30</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
 <section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div id="stampPicker" class="stampPicker hidden" data-category="symbol"><select id="stampCategory" aria-label="スタンプのカテゴリ" disabled><option value="defect">是正・不具合</option><option value="work">施工指示</option><option value="check">検査・進捗</option><option value="build">建築専門</option><option value="symbol" selected>記号</option><option value="memo">自由メモ</option></select><select id="memoToggle" aria-label="スタンプを選ぶ" disabled><option value="stamp:○">○</option></select></div><div class="row tools contextTools" id="contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="dimensionSizeBar" class="dimensionSizeBar hidden"><label for="dimensionSize">次の数字サイズ</label><select id="dimensionSize" aria-label="次の寸法数字の大きさ"><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option></select><button id="resizeAllDimensions" type="button" disabled>全寸法へ反映</button></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
@@ -557,6 +557,19 @@ function stampRotation(value){return isRotatableStamp(value)?(stampRotations[val
 function isSymbolStamp(o){return o.mode==='text'&&o.stamp===true&&symbolStamps.has(o.value)}
 function isPinStamp(o){return o.mode==='text'&&o.stamp===true&&!isSymbolStamp(o)}
 function distanceToBox(p,b){return Math.hypot(Math.max(b.l-p.x,0,p.x-b.r),Math.max(b.t-p.y,0,p.y-b.b))}
+// Separating axis test avoids imaginary clashes between diagonally rotated labels.
+function rotatedOverlap(a,b){
+ const dx=b.x-a.x,dy=b.y-a.y,axes=[[a.ca,a.sa],[-a.sa,a.ca],[b.ca,b.sa],[-b.sa,b.ca]];
+ let depth=Infinity;
+ for(const [x,y] of axes){
+  const ra=a.halfW*Math.abs(x*a.ca+y*a.sa)+a.halfH*Math.abs(-x*a.sa+y*a.ca);
+  const rb=b.halfW*Math.abs(x*b.ca+y*b.sa)+b.halfH*Math.abs(-x*b.sa+y*b.ca);
+  const d=ra+rb-Math.abs(dx*x+dy*y);
+  if(d<=1e-6)return 0;
+  depth=Math.min(depth,d);
+ }
+ return depth*depth;
+}
 function layoutLabels(c,marks,defaultScale,style=endStyle){
  const placed=[],W=c.canvas.width,H=c.canvas.height,obstacles=dimensionObstacles(marks,defaultScale,style);
  const pins=marks.filter(o=>o.value&&isPinStamp(o));
@@ -584,7 +597,20 @@ function layoutLabels(c,marks,defaultScale,style=endStyle){
    fit=Math.min(fit,Math.max(horizontal,vertical)*.995);
   }
   if(fit<1){fs*=fit;c.font=weight+' '+fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';tw=c.measureText(t).width}
-  const px=padX*fit,py=padY*fit,hw=(ac*(tw+2*px)+as*(fs+2*py))/2+fit*s,hh=(as*(tw+2*px)+ac*(fs+2*py))/2+fit*s,base=isMemo?a:{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  const px=padX*fit,py=padY*fit;
+   // Match the real red/black glyphs, not an oversized font-height rectangle.
+   // Measurement uses exactly the same alignment as renderLabels.
+   let halfW=tw/2+px+fit*s,halfH=fs/2+py+fit*s;
+   if(!isMemo){
+    c.save();c.textAlign='center';c.textBaseline='middle';
+    const m=c.measureText(t);c.restore();
+    const outline=Math.min(2.4*s*sizeFactor,fs*.12)/2;
+    const inkW=Math.max(Math.abs(m.actualBoundingBoxLeft||0),Math.abs(m.actualBoundingBoxRight||0));
+    const inkH=Math.max(Math.abs(m.actualBoundingBoxAscent||0),Math.abs(m.actualBoundingBoxDescent||0));
+    halfW=(inkW||tw/2)+outline+.45*s;
+    halfH=(inkH||fs*.4)+outline+.45*s;
+   }
+   const hw=ac*halfW+as*halfH,hh=as*halfW+ac*halfH,base=isMemo?a:{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
   const len=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y));
   let ux=(b.x-a.x)/len,uy=(b.y-a.y)/len,nx=-uy,ny=ux;
   if(o.mode==='h'){ux=1;uy=0;nx=0;ny=-1}
@@ -592,7 +618,7 @@ function layoutLabels(c,marks,defaultScale,style=endStyle){
   if(o.mode==='free'&&ny>0){nx=-nx;ny=-ny}
   if(isMemo){ux=1;uy=0;nx=0;ny=-1}
   // Dimension labels sit close to their own line; retain the older memo spacing.
-  const clearance=(isMemo?7:2)*s,gap=fs/2+py+(isMemo?14:4.4)*s;
+  const clearance=(isMemo?7:1.1)*s,gap=isMemo?fs/2+py+14*s:halfH+3.2*s;
   function lineHits(x,y,box){
    let hits=0;
    for(const q of obstacles){
@@ -600,28 +626,34 @@ function layoutLabels(c,marks,defaultScale,style=endStyle){
     if(q.rgt+broad<box.l||q.l-broad>box.r||q.btm+broad<box.t||q.t-broad>box.b)continue;
     const r=q.r+clearance;
     const local=p=>({x:(p.x-x)*ca+(p.y-y)*sa,y:-(p.x-x)*sa+(p.y-y)*ca});
-    const lb={l:-tw/2-px-r,r:tw/2+px+r,t:-fs/2-py-r,b:fs/2+py+r};
+    const w=isMemo?tw/2+px:halfW,h=isMemo?fs/2+py:halfH;
+     const lb={l:-w-r,r:w+r,t:-h-r,b:h+r};
     if(segmentHitsBox(local(q.a),local(q.b),lb))hits++;
    }
    return hits;
   }
   let best=null;
   const tested=new Set();
-  function add(x,y,rank){
-   if(!isSymbol){x=Math.max(hw,Math.min(W-hw,x));y=Math.max(hh,Math.min(H-hh,y))}
-   const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};
+  function add(x,y,rank,edgeFallback=false){
+    if(!isMemo&&!edgeFallback){
+     // Clamping x and y independently detaches a rotated label from its line.
+     if(x<hw-1e-6||x>W-hw+1e-6||y<hh-1e-6||y>H-hh+1e-6)return;
+    }else if(!isSymbol){x=Math.max(hw,Math.min(W-hw,x));y=Math.max(hh,Math.min(H-hh,y))}
+    const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};
+    const rect={x,y,ca,sa,halfW,halfH};
    // Text stamps must never cover their own exact tap position, even at a photo edge.
    if(isPin&&distanceToBox(a,box)<pinGap-1e-6)return;
    const key=Math.round(x*10)+','+Math.round(y*10);if(tested.has(key))return;tested.add(key);
    let overlap=0;
-   for(const q of placed)overlap+=labelOverlap(box,q.box);
+   for(const q of placed)overlap+=isMemo?labelOverlap(box,q.box):rotatedOverlap(rect,q.rect);
    const pinHits=pins.filter(p=>p!==o&&distanceToBox(p.a,box)<Math.min(5*(p.s||defaultScale),W/8,H/8)).length;
    const hits=lineHits(x,y,box)+pinHits,clean=overlap===0&&hits===0;
    const vx=x-base.x,vy=y-base.y,alongDist=Math.abs(vx*ux+vy*uy),normalDist=Math.abs(vx*nx+vy*ny);
-   const score=isMemo?Math.hypot(vx,vy)+rank*s:alongDist*2.5+normalDist+rank*s;
-   const penalty=overlap/(s*s)+hits*10000;
-   // A clean position always beats a collision, regardless of distance.
-   if(!best||(clean&&!best.clean)||(clean===best.clean&&(penalty<best.penalty||(penalty===best.penalty&&score<best.score))))best={x,y,box,score,overlap,hits,clean,penalty};
+   const score=isMemo?Math.hypot(vx,vy)+rank*s:alongDist*1.1+Math.abs(normalDist-gap)*3+rank*s;
+    const penalty=overlap/(s*s)+hits*10000;
+    // For dimensions, candidates are limited to a narrow strip beside their own line.
+    // If the strip is crowded choose the least colliding nearby position, never a remote one.
+    if(!best||(clean&&!best.clean)||(clean===best.clean&&(penalty<best.penalty||(penalty===best.penalty&&score<best.score))))best={x,y,box,rect,score,overlap,hits,clean,penalty};
   }
   if(isSymbol){
    // A circle, cross, or triangle itself is the mark: no automatic offset or leader.
@@ -643,15 +675,39 @@ function layoutLabels(c,marks,defaultScale,style=endStyle){
     }
    }
   }else if(!isMemo){
-   // Prefer the center on either side before sliding toward the arrow ends.
-   // Never search the entire photo or put a dimension beyond its own ends.
-   const shifts=[0,len*.12,-len*.12,len*.24,-len*.24,len*.36,-len*.36,len*.43,-len*.43];
-   for(let layer=0;layer<10;layer++){
-    for(const sign of [1,-1])for(const shift of shifts){
-     const offset=(gap+layer*3*s)*sign;
-     add(base.x+ux*shift+nx*offset,base.y+uy*shift+ny*offset,sign<0?1.5:0);
+   // Keep the label parallel and close to the actual drawn dimension.
+    // Only add up to 6 scale units of normal clearance (for arrowheads or ticks).
+    // Edge-fitting shifts move ALONG the line, not away from it.
+    function lane(offset,limit){
+     let lo=-limit,hi=limit;
+     const x=base.x+nx*offset,y=base.y+ny*offset;
+     for(const [p,v,min,max] of [[x,ux,hw,W-hw],[y,uy,hh,H-hh]]){
+      if(Math.abs(v)<1e-8){if(p<min||p>max)return;continue}
+      const u=(min-p)/v,w=(max-p)/v;
+      lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));
+     }
+     if(lo>hi)return;
+     const near=Math.max(lo,Math.min(hi,0));
+     const shifts=[near,lo,hi,Math.max(lo,Math.min(hi,len*.12)),Math.max(lo,Math.min(hi,-len*.12))];
+     for(let i=1;i<10;i++)shifts.push(lo+(hi-lo)*i/10);
+     for(const shift of shifts)add(x+ux*shift,y+uy*shift,offset<0?.3:0);
     }
-   }
+    for(let layer=0;layer<=3;layer++){
+     for(const sign of [1,-1])lane(sign*(gap+layer*2*s),len*.35);
+     if(best?.clean)break;
+    }
+    // A photo-edge dimension may need to slide slightly beyond its center span.
+    // This is preferable to sending the label far from the arrow.
+    if(!best?.clean){
+     for(let layer=0;layer<=3;layer++){
+      for(const sign of [1,-1])lane(sign*(gap+layer*2*s),len/2+halfW*.45);
+      if(best?.clean)break;
+     }
+    }
+    if(!best){
+     // Only if neither side fits inside the image, keep the closest visible label.
+     for(const sign of [1,-1])add(base.x+nx*gap*sign,base.y+ny*gap*sign,0,true);
+    }
   }else{
    // Memos and stamps retain their established placement behavior.
    add(base.x,base.y,0);
