@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1764ce">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#eceff2">
 <meta name="apple-mobile-web-app-title" content="写真採寸メモ">
 <link rel="apple-touch-icon" href="./B02BB692-0998-41D8-8BBF-3A1655606553.png?v=120">
 <link rel="icon" type="image/png" href="./B02BB692-0998-41D8-8BBF-3A1655606553.png?v=120">
@@ -201,13 +201,81 @@ body.fullEditActive .sticky{visibility:hidden;pointer-events:none}
  .sticky{grid-template-columns:1fr 1fr}
  .sticky .dockGroup{grid-template-columns:1fr 1fr}
 }
+
+/* v1.29: mirror-calculator visual language; preserve all photo/editor behavior. */
+:root{--ink:#162232;--secondary:#465364;--page:#eceff2;--line:#b7c1cc;--rule:#dce1e7;--surface:#fff;--quiet:#f3f5f7;--danger:#b72031}
+body{background:var(--page);color:var(--ink)}
+.header{padding:22px max(14px,calc((100% - 732px)/2)) 12px;background:var(--page);color:var(--ink);box-shadow:none;gap:8px;align-items:center}
+.header>div{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}
+.brand{font-size:clamp(19px,5.6vw,25px);font-weight:850;letter-spacing:0;line-height:1.3;white-space:nowrap}
+.ver{font-size:clamp(13px,3.8vw,17px);font-weight:800;color:var(--ink);margin:0;line-height:1.2;white-space:nowrap}
+.header button{font-size:14px;min-height:42px;min-width:65px;padding:8px 10px;box-shadow:none;white-space:nowrap}
+.wrap{padding-top:4px;gap:12px}
+.card{background:var(--surface);border:0;border-radius:13px;box-shadow:none}
+.meta{padding:15px}
+.fields{gap:10px}
+label{color:var(--secondary);font-weight:750;font-size:14px}
+input,textarea,select{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:7px}
+input::placeholder,textarea::placeholder{color:#89929c}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 2px #1622321a}
+button,.filebtn,.header button{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:8px;box-shadow:none;font-weight:750}
+button:active,.filebtn:active{filter:brightness(.93)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #64748b;outline-offset:2px}
+.primary,.dark,.filebtn.primary,.active,.modeBar.editing button{background:var(--ink);color:white;border-color:var(--ink);box-shadow:none}
+.filebtn:not(.primary){background:#fff;color:var(--ink);border-color:var(--line)}
+.danger{color:var(--danger);background:#fff;border-color:#d6b5ba}
+.photoStatus,.status,.muted,.viewHint,.modeBar .modeState,.modeBar.editing .modeState,.modeBar.editing .modeState.stampMode{color:var(--secondary)}
+.photoStatus.error{color:var(--danger);background:#fff2f2}
+.section h2,.section .sub{color:var(--ink)}
+.section h2{font-size:19px;font-weight:850}
+#count{background:transparent;color:var(--secondary);border-radius:0;padding:0;font-weight:700}
+.workspace:not(.fullEdit)>.toolarea:first-child{padding:15px}
+.workspace:not(.fullEdit)>.toolarea:last-child{padding:10px 15px}
+.canvasarea:not(.ready){padding:0 15px 4px}
+.empty{min-height:248px;background:var(--quiet);border:1.5px dashed var(--line);border-radius:8px;color:var(--secondary)}
+.emptyMark{width:68px;height:68px;background:#fff;box-shadow:none;border:1px solid var(--rule);border-radius:12px}
+.emptyMark img{width:58px;height:58px;border-radius:9px}
+.empty strong{color:var(--ink);font-size:19px;font-weight:850}
+.empty span{color:var(--secondary)}
+.empty #demo,.empty #demo:active{background:var(--ink);color:#fff;border:1.5px solid var(--ink);box-shadow:none;transform:none;border-radius:8px;min-height:44px}
+.canvasarea.ready,.workspace.fullEdit .canvasarea.ready{background:#222d3a}
+.workspace.fullEdit>.toolarea{background:#fff;border-bottom:1px solid var(--rule)}
+.workspace.fullEdit .toolarea .section h2{font-size:18px}
+.modeBar button{border-radius:8px}
+.toolSwitch button,.toolSwitch button[aria-pressed="false"]{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:8px}
+.toolSwitch #dimensionTool[aria-pressed="true"],.toolSwitch #stampTool[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stepLine,.editControls .stepLine,#editControls:has(#stampTool[aria-pressed="true"]) .stepLine{background:var(--quiet);color:var(--ink);border:1px solid var(--rule);border-radius:8px}
+.stepLine button{color:var(--danger);background:#fff;border-color:var(--line);border-radius:6px}
+.tools.contextTools #endStyle,.tools.contextTools #memoToggle,.stampPicker select{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:8px}
+.stampPicker #memoToggle{border-color:var(--line)}
+.stampSizeBar,.dimensionSizeBar{background:var(--quiet);border:1px solid var(--rule);color:var(--ink);border-radius:8px}
+.stampSizeBar .sizeLabel,.stampSizeBar .sizeValue,.dimensionSizeBar label{color:var(--ink)}
+.stampSizeBar button,.dimensionSizeBar button,.dimensionSizeBar select{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:7px}
+.zoomBar{background:#fff;border-color:var(--rule)}
+.zoomBar button{color:var(--ink);background:#fff;border-color:var(--line);border-radius:8px}
+.zoomBar .zoomHint,.zoomBar .ratio{color:var(--secondary)}
+.sticky{background:#fff;border-top:1px solid var(--line);box-shadow:none;border-radius:13px 13px 0 0}
+.sticky button,.sticky .filebtn{border-radius:8px}
+.sticky .dockCapture .filebtn:focus-within{outline:3px solid #64748b;outline-offset:2px}
+#imageShare:not(:disabled),#pdfShare:not(:disabled){background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+#imageShare:disabled,#pdfShare:disabled{background:#f0f2f4;color:#89929c;border-color:#d6dce2;opacity:1;box-shadow:none}
+.dialog{background:#fff;border:0;border-radius:13px;box-shadow:0 12px 50px #0003}
+.dialog h2{color:var(--ink);font-weight:850}
+.dialog .numberDisplay{background:white;color:var(--ink);border:1.5px solid var(--line);border-radius:8px}
+.keypad button{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:8px}
+.keypad button:active{background:var(--quiet)}
+.keypad .keyUtility{color:var(--secondary)}
+.overlay{background:#16223299}
+@media(max-width:360px){.header{padding-left:12px;padding-right:12px}.header>div{gap:3px}.brand{font-size:19px}.ver{font-size:13px}.meta{padding:12px}.empty strong{font-size:17px}}
+@media(max-height:520px) and (orientation:landscape){.header{padding-top:12px}.workspace.fullEdit .toolarea .section h2{font-size:15px}}
+
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.28</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">Ver.1.29</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
 <section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div id="stampPicker" class="stampPicker hidden" data-category="symbol"><select id="stampCategory" aria-label="スタンプのカテゴリ" disabled><option value="defect">是正・不具合</option><option value="work">施工指示</option><option value="check">検査・進捗</option><option value="build">建築専門</option><option value="symbol" selected>記号</option><option value="memo">自由メモ</option></select><select id="memoToggle" aria-label="スタンプを選ぶ" disabled><option value="stamp:○">○</option></select></div><div class="row tools contextTools" id="contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="dimensionSizeBar" class="dimensionSizeBar hidden"><label for="dimensionSize">次の数字サイズ</label><select id="dimensionSize" aria-label="次の寸法数字の大きさ"><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option></select><button id="resizeAllDimensions" type="button" disabled>全寸法へ反映</button></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
-<div class="canvasarea" id="stage"><div id="empty" class="empty"><div class="emptyMark"><img src="./B02BB692-0998-41D8-8BBF-3A1655606553.png" alt="" width="68" height="68"></div><strong>写真を選んで、採寸スタート！</strong><span>現場写真に実測寸法を書き込めます。</span><button id="demo" class="dark">サンプルで試す</button></div><canvas id="canvas" class="hidden"></canvas></div>
+<div class="canvasarea" id="stage"><div id="empty" class="empty"><div class="emptyMark"><img src="./B02BB692-0998-41D8-8BBF-3A1655606553.png" alt="" width="68" height="68"></div><strong>写真を追加</strong><span>撮影・写真選択から採寸できます。</span><button id="demo" class="dark">サンプルで試す</button></div><canvas id="canvas" class="hidden"></canvas></div>
 <div id="zoomBar" class="zoomBar hidden"><span class="zoomHint" id="zoomHint">2本指で拡大・縮小<br>スワイプで画面移動</span><button id="zoomOut" aria-label="縮小">−</button><span id="zoomValue" class="ratio">100%</span><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomReset">元に戻す</button></div><div class="toolarea"><div class="muted">※ 寸法は実測値を入力します。</div></div></section>
 <div id="status" class="status" role="status"></div>
 <div class="sticky" role="group" aria-label="写真の追加と保存"><div class="dockGroup dockExport"><button class="primary" id="imageShare" disabled>画像保存</button><button class="dark" id="pdfShare" disabled>PDF</button></div><div class="dockGroup dockCapture"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">🖼️ 写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div></div></main>
