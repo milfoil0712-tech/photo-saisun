@@ -27,7 +27,7 @@ html.fullEditActive,body.fullEditActive{overflow:hidden;overscroll-behavior:none
 #value:not(.numberDisplay){color:#000000}
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.10</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.11</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
 <section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 寸法を記入</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div class="row tools"><div class="row"><button id="memoToggle" aria-pressed="false">メモを記入</button><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div></div></div>
@@ -103,13 +103,13 @@ function layoutLabels(c,marks,defaultScale){
   let best=candidates.reduce((a,b)=>!a||b.score<a.score?b:a,null);
   // Dense annotations: search nearby unused positions if the normal candidates collide.
   if(best.overlap>0){const dx=Math.max(hw,12*s),dy=Math.max(hh,12*s);for(let y=hh;y<=H-hh;y+=dy)for(let x=hw;x<=W-hw;x+=dx){const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};if(placed.some(q=>labelOverlap(box,q.box)>0))continue;const score=Math.hypot(x-base.x,y-base.y)+5*s+lineCost(box);if(score<best.score)best={x,y,box,score,overlap:0}}}
-  placed.push({...best,t,fs,s,color:isMemo?'#000000':'#b91c1c',angle,tw,px,py,weight})
+  placed.push({...best,t,fs,s,color:isMemo?'#000000':'#b91c1c',angle,tw,px,py,weight,isMemo})
  }return placed
 }
 function renderLabels(c,marks,defaultScale){c.save();for(const l of layoutLabels(c,marks,defaultScale)){
  c.font=l.weight+' '+l.fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.save();c.translate(l.x,l.y);if(l.angle)c.rotate(l.angle);
- const w=l.tw+2*l.px,h=l.fs+2*l.py,r=Math.min(5*l.s,h/2,w/2);c.beginPath();c.moveTo(-w/2+r,-h/2);c.arcTo(w/2,-h/2,w/2,h/2,r);c.arcTo(w/2,h/2,-w/2,h/2,r);c.arcTo(-w/2,h/2,-w/2,-h/2,r);c.arcTo(-w/2,-h/2,w/2,-h/2,r);c.closePath();
- c.fillStyle='#ffffff';c.fill();c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}c.restore()}
+ if(l.isMemo){const w=l.tw+2*l.px,h=l.fs+2*l.py,r=Math.min(5*l.s,h/2,w/2);c.beginPath();c.moveTo(-w/2+r,-h/2);c.arcTo(w/2,-h/2,w/2,h/2,r);c.arcTo(w/2,h/2,-w/2,h/2,r);c.arcTo(-w/2,h/2,-w/2,-h/2,r);c.arcTo(-w/2,-h/2,w/2,-h/2,r);c.closePath();
+ c.fillStyle='#ffffff';c.fill()}c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}c.restore()}
 function updateModeUI(){const loaded=!!img;const full=loaded&&editMode;$('photoEditor').classList.toggle('fullEdit',full);document.documentElement.classList.toggle('fullEditActive',full);document.body.classList.toggle('fullEditActive',full);for(const el of document.querySelectorAll('header,.meta,.sticky,#status'))el.inert=full;$('modeBar').classList.toggle('hidden',!loaded);$('modeBar').classList.toggle('editing',editMode);$('viewHint').classList.toggle('hidden',!loaded||editMode);$('editControls').classList.toggle('hidden',!loaded||!editMode);$('modeState').textContent=editMode?'記入モード':'閲覧モード';$('modeToggle').textContent=editMode?'✓ 記入完了':'✎ 寸法を記入';$('modeToggle').setAttribute('aria-pressed',String(editMode));stage.classList.toggle('editing',editMode)}
 function setEditMode(next){if(!img||next===editMode)return;
 const oldW=Math.max(1,canvas.clientWidth),oldH=Math.max(1,canvas.clientHeight),rx=panX/oldW,ry=panY/oldH;
