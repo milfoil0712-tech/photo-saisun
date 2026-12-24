@@ -67,7 +67,7 @@ label{color:#42608a}input,textarea{background:#f7faff;border-color:#d2e2f6;color
 
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.16</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.17</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
 <section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 寸法を記入</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div class="row tools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><select id="memoToggle" aria-label="メモ・スタンプ"><option value="auto">メモ・印</option><option value="text">メモを記入</option><optgroup label="スタンプ"><option value="stamp:○">○ OK</option><option value="stamp:×">× NG</option><option value="stamp:△">△ 注意</option><option value="stamp:傷">傷</option><option value="stamp:欠け">欠け</option><option value="stamp:割れ">割れ</option><option value="stamp:要交換">要交換</option><option value="stamp:要確認">要確認</option><option value="stamp:要加工">要加工</option><option value="stamp:調整">調整</option></optgroup></select><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button></div></div></div>
@@ -172,20 +172,34 @@ function dimensionObstacles(marks,defaultScale,style=endStyle){
  }
  return out;
 }
+function isSymbolStamp(o){return o.mode==='text'&&o.stamp===true&&['○','×','△'].includes(o.value)}
+function isPinStamp(o){return o.mode==='text'&&o.stamp===true&&!isSymbolStamp(o)}
+function distanceToBox(p,b){return Math.hypot(Math.max(b.l-p.x,0,p.x-b.r),Math.max(b.t-p.y,0,p.y-b.b))}
 function layoutLabels(c,marks,defaultScale){
  const placed=[],W=c.canvas.width,H=c.canvas.height,obstacles=dimensionObstacles(marks,defaultScale);
- const ordered=marks.filter(o=>o.value).sort((a,b)=>(a.mode==='text')-(b.mode==='text'));
+ const pins=marks.filter(o=>o.value&&isPinStamp(o));
+ // Symbols stay at their chosen point; reserve their positions before movable labels.
+ const priority=o=>isSymbolStamp(o)?0:o.mode!=='text'?1:isPinStamp(o)?2:3;
+ const ordered=marks.filter(o=>o.value).sort((a,b)=>priority(a)-priority(b));
  for(const o of ordered){
   const s=o.s||defaultScale,a=o.a,b=o.b,t=o.value,isMemo=o.mode==='text',isStamp=isMemo&&o.stamp===true;
+  const isSymbol=isSymbolStamp(o),isPin=isPinStamp(o),pinGap=Math.min(6*s,W/8,H/8);
   const sizeFactor=isStamp?Math.max(.5,Math.min(2,(Number(o.sizePct)||100)/100)):1;
-  let fs=(isStamp&&['○','×','△'].includes(t)?24:isMemo?18:22)*s*sizeFactor;
+  let fs=(isSymbol?24:isMemo?18:22)*s*sizeFactor;
   const weight=isMemo?800:600,padX=isStamp?3*s*sizeFactor:isMemo?6*s:2*s,padY=isStamp?3*s*sizeFactor:isMemo?4*s:1.5*s;
   c.font=weight+' '+fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';let tw=c.measureText(t).width;
   let angle=o.mode==='v'?-Math.PI/2:o.mode==='free'?Math.atan2(b.y-a.y,b.x-a.x):0;
   if(angle>Math.PI/2)angle-=Math.PI;if(angle<-Math.PI/2)angle+=Math.PI;
   const ca=Math.cos(angle),sa=Math.sin(angle),ac=Math.abs(ca),as=Math.abs(sa);
   const bw=tw+2*padX,bh=fs+2*padY;
-  const fit=Math.min(1,Math.max(1,W-2*s)/(ac*bw+as*bh),Math.max(1,H-2*s)/(as*bw+ac*bh));
+  let fit=Math.min(1,Math.max(1,W-2*s)/(ac*bw+as*bh),Math.max(1,H-2*s)/(as*bw+ac*bh));
+  if(isPin){
+   // If the requested size cannot fit beside the pin (very narrow photo), only then reduce it.
+   const ww=bw+2*s,hh=bh+2*s;
+   const horizontal=Math.min((Math.max(a.x,W-a.x)-pinGap*.999)/ww,H/hh);
+   const vertical=Math.min(W/ww,(Math.max(a.y,H-a.y)-pinGap*.999)/hh);
+   fit=Math.min(fit,Math.max(horizontal,vertical)*.995);
+  }
   if(fit<1){fs*=fit;c.font=weight+' '+fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';tw=c.measureText(t).width}
   const px=padX*fit,py=padY*fit,hw=(ac*(tw+2*px)+as*(fs+2*py))/2+fit*s,hh=(as*(tw+2*px)+ac*(fs+2*py))/2+fit*s,base=isMemo?a:{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
   const len=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y));
@@ -211,18 +225,41 @@ function layoutLabels(c,marks,defaultScale){
   let best=null;
   const tested=new Set();
   function add(x,y,rank){
-   x=Math.max(hw,Math.min(W-hw,x));y=Math.max(hh,Math.min(H-hh,y));
+   if(!isSymbol){x=Math.max(hw,Math.min(W-hw,x));y=Math.max(hh,Math.min(H-hh,y))}
+   const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};
+   // Text stamps must never cover their own exact tap position, even at a photo edge.
+   if(isPin&&distanceToBox(a,box)<pinGap-1e-6)return;
    const key=Math.round(x*10)+','+Math.round(y*10);if(tested.has(key))return;tested.add(key);
-   const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};let overlap=0;
+   let overlap=0;
    for(const q of placed)overlap+=labelOverlap(box,q.box);
-   const hits=lineHits(x,y,box),clean=overlap===0&&hits===0;
+   const pinHits=pins.filter(p=>p!==o&&distanceToBox(p.a,box)<Math.min(5*(p.s||defaultScale),W/8,H/8)).length;
+   const hits=lineHits(x,y,box)+pinHits,clean=overlap===0&&hits===0;
    const vx=x-base.x,vy=y-base.y,alongDist=Math.abs(vx*ux+vy*uy),normalDist=Math.abs(vx*nx+vy*ny);
    const score=isMemo?Math.hypot(vx,vy)+rank*s:alongDist*2.5+normalDist+rank*s;
    const penalty=overlap/(s*s)+hits*10000;
    // A clean position always beats a collision, regardless of distance.
    if(!best||(clean&&!best.clean)||(clean===best.clean&&(penalty<best.penalty||(penalty===best.penalty&&score<best.score))))best={x,y,box,score,overlap,hits,clean,penalty};
   }
-  if(!isMemo){
+  if(isSymbol){
+   // A circle, cross, or triangle itself is the mark: no automatic offset or leader.
+   add(a.x,a.y,0);
+  }else if(isPin){
+   // Look for open space just outside the pinpoint, above/below and to either side.
+   for(let layer=0;layer<9;layer++){
+    const d=pinGap+(3+layer*5)*s,xx=hw+d,yy=hh+d;
+    const candidates=[[0,-yy],[xx,0],[0,yy],[-xx,0],[hw*.65,-yy],[-hw*.65,-yy],[hw*.65,yy],[-hw*.65,yy],[xx,hh*.65],[-xx,hh*.65],[xx,-hh*.65],[-xx,-hh*.65]];
+    candidates.forEach(([dx,dy],i)=>add(a.x+dx,a.y+dy,i*.3));
+   }
+   if(!best?.clean){
+    // Edge and corner candidates guarantee separation even if the near positions are crowded.
+    for(const x of [hw,a.x,W-hw])for(const y of [hh,a.y,H-hh])add(x,y,0);
+    if(!best?.clean){
+     const dx=Math.max(1,Math.min(hw,12*s)),dy=Math.max(1,Math.min(hh,12*s));
+     const cols=Math.min(100,Math.max(1,Math.ceil((W-2*hw)/dx))),rows=Math.min(100,Math.max(1,Math.ceil((H-2*hh)/dy)));
+     for(let iy=0;iy<=rows;iy++)for(let ix=0;ix<=cols;ix++)add(hw+(W-2*hw)*ix/cols,hh+(H-2*hh)*iy/rows,0);
+    }
+   }
+  }else if(!isMemo){
    // Prefer the center on either side before sliding toward the arrow ends.
    // Never search the entire photo or put a dimension beyond its own ends.
    const shifts=[0,len*.12,-len*.12,len*.24,-len*.24,len*.36,-len*.36,len*.43,-len*.43];
@@ -253,23 +290,27 @@ function layoutLabels(c,marks,defaultScale){
     }
    }
   }
-  placed.push({...best,t,fs,s,color:isStamp?(stampColors[t]||'#000000'):isMemo?'#000000':'#f83c42',angle,tw,px,py,weight,isMemo,isStamp,sizeFactor,source:o});
+  placed.push({...best,t,fs,s,color:isStamp?(stampColors[t]||'#000000'):isMemo?'#000000':'#f83c42',angle,tw,px,py,weight,isMemo,isStamp,isSymbol,isPin,sizeFactor,source:o});
  }
  return placed;
 }
 function renderLabels(c,marks,defaultScale){c.save();const labels=layoutLabels(c,marks,defaultScale);
+ // Only text stamps get a leader. Its origin is the untouched photograph coordinate.
  for(const l of labels){
-  if(!l.isStamp)continue;
+  if(!l.isPin)continue;
   const a=l.source.a,b=l.box,near={x:Math.max(b.l,Math.min(b.r,a.x)),y:Math.max(b.t,Math.min(b.b,a.y))};
-  if(Math.hypot(near.x-a.x,near.y-a.y)>2*l.s){
-   c.save();c.lineCap='round';c.strokeStyle='#ffffff';strokeLine(c,a,near,3*l.s);c.strokeStyle=l.color;strokeLine(c,a,near,1.3*l.s);
-   c.fillStyle=l.color;c.strokeStyle='#ffffff';c.lineWidth=1*l.s;c.beginPath();c.arc(a.x,a.y,2.5*l.s,0,Math.PI*2);c.fill();c.stroke();c.restore();
-  }
+  c.save();c.lineCap='round';c.strokeStyle='#ffffff';strokeLine(c,a,near,3*l.s);c.strokeStyle=l.color;strokeLine(c,a,near,1.3*l.s);c.restore();
  }
  for(const l of labels){
  c.font=l.weight+' '+l.fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.save();c.translate(l.x,l.y);if(l.angle)c.rotate(l.angle);
  if(l.isStamp){c.strokeStyle='#ffffff';c.lineJoin='round';c.lineWidth=Math.min(2.5*l.s*l.sizeFactor,l.fs*.15);c.strokeText(l.t,0,0)}else if(l.isMemo){const w=l.tw+2*l.px,h=l.fs+2*l.py,r=Math.min(5*l.s,h/2,w/2);c.beginPath();c.moveTo(-w/2+r,-h/2);c.arcTo(w/2,-h/2,w/2,h/2,r);c.arcTo(w/2,h/2,-w/2,h/2,r);c.arcTo(-w/2,h/2,-w/2,-h/2,r);c.arcTo(-w/2,-h/2,w/2,-h/2,r);c.closePath();
- c.fillStyle='#ffffff';c.fill()}else{c.strokeStyle='#000000';c.lineJoin='round';c.lineWidth=Math.min(2.4*l.s,l.fs*.12);c.strokeText(l.t,0,0)}c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}c.restore()}
+ c.fillStyle='#ffffff';c.fill()}else{c.strokeStyle='#000000';c.lineJoin='round';c.lineWidth=Math.min(2.4*l.s,l.fs*.12);c.strokeText(l.t,0,0)}c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}
+ // Keep the tiny pinpoint visible on top of the leader; its diameter is independent of stamp size.
+ for(const l of labels){
+  if(!l.isPin)continue;
+  const a=l.source.a;c.save();c.fillStyle=l.color;c.strokeStyle='#ffffff';c.lineWidth=l.s;c.beginPath();c.arc(a.x,a.y,2.5*l.s,0,Math.PI*2);c.fill();c.stroke();c.restore();
+ }
+ c.restore()}
 function updateModeUI(){const loaded=!!img;const full=loaded&&editMode;$('photoEditor').classList.toggle('fullEdit',full);document.documentElement.classList.toggle('fullEditActive',full);document.body.classList.toggle('fullEditActive',full);for(const el of document.querySelectorAll('header,.meta,.sticky,#status'))el.inert=full;$('modeBar').classList.toggle('hidden',!loaded);$('modeBar').classList.toggle('editing',editMode);$('viewHint').classList.toggle('hidden',!loaded||editMode);$('editControls').classList.toggle('hidden',!loaded||!editMode);$('modeState').textContent=editMode?'記入モード':'閲覧モード';$('modeToggle').textContent=editMode?'✓ 記入完了':'✎ 寸法を記入';$('modeToggle').setAttribute('aria-pressed',String(editMode));stage.classList.toggle('editing',editMode)}
 function setEditMode(next){if(!img||next===editMode)return;
 const oldW=Math.max(1,canvas.clientWidth),oldH=Math.max(1,canvas.clientHeight),rx=panX/oldW,ry=panY/oldH;
