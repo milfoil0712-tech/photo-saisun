@@ -175,7 +175,7 @@ html,body{touch-action:pan-x pan-y}
 select{font-size:16px!important}
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.26</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.27</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">🖼️ 写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
 <section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div id="stampPicker" class="stampPicker hidden" data-category="symbol"><select id="stampCategory" aria-label="スタンプのカテゴリ" disabled><option value="defect">是正・不具合</option><option value="work">施工指示</option><option value="check">検査・進捗</option><option value="build">建築専門</option><option value="symbol" selected>記号</option><option value="memo">自由メモ</option></select><select id="memoToggle" aria-label="スタンプを選ぶ" disabled><option value="stamp:○">○</option></select></div><div class="row tools contextTools" id="contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
@@ -290,10 +290,98 @@ function renderDotPoints(c,anchors){
  }
  c.restore();
 }
+// Separate colliding dimension graphics without changing measurements.
+// Each displaced line remains parallel to its original and retains its length.
+function dimensionSegmentDistance(a,b,c,d){
+ const cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+ const dist=(p,q,r)=>{
+  const dx=r.x-q.x,dy=r.y-q.y,z=dx*dx+dy*dy;
+  const t=z?Math.max(0,Math.min(1,((p.x-q.x)*dx+(p.y-q.y)*dy)/z)):0;
+  return Math.hypot(p.x-q.x-t*dx,p.y-q.y-t*dy);
+ };
+ const x=cross(a,b,c),y=cross(a,b,d),u=cross(c,d,a),v=cross(c,d,b);
+ const opposite=(p,q)=>(p<0&&q>0)||(p>0&&q<0);
+ if(opposite(x,y)&&opposite(u,v))return 0;
+ return Math.min(dist(a,c,d),dist(b,c,d),dist(c,a,b),dist(d,a,b));
+}
+function layoutSeparatedDimensions(marks,defaultScale,style,W,H,reverse=false){
+ const result=marks.slice(),placed=[];let remainingHits=0,remainingDepth=0;
+ const dimensions=marks.map((o,i)=>({o,i,len:Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y)}))
+  .filter(m=>m.o.mode!=='text'&&m.len>1e-6)
+  .sort((a,b)=>(reverse?a.len-b.len:b.len-a.len)||a.i-b.i);
+ const boundsPenalty=segs=>segs.reduce((n,q)=>n+Math.max(0,-q.l)+Math.max(0,q.rgt-W)+Math.max(0,-q.t)+Math.max(0,q.btm-H),0);
+ function collisions(segs,s){
+  let hits=0,depth=0;
+  for(const p of placed){
+   let overlap=0;
+   const gap=1.5*Math.max(s,p.s);
+   for(const q of segs)for(const r of p.segs){
+    if(q.rgt+gap<r.l||r.rgt+gap<q.l||q.btm+gap<r.t||r.btm+gap<q.t)continue;
+    const overlapDepth=q.r+r.r+gap-dimensionSegmentDistance(q.a,q.b,r.a,r.b);
+    if(overlapDepth>1e-5)overlap=Math.max(overlap,overlapDepth);
+   }
+   if(overlap>0){hits++;depth+=overlap/Math.max(s,p.s)}
+  }
+  return {hits,depth};
+ }
+ for(const {o,i,len} of dimensions){
+  const s=o.s||defaultScale;
+  // A consistent normal ensures the side choice does not depend on tap order.
+  let nx=-(o.b.y-o.a.y)/len,ny=(o.b.x-o.a.x)/len;
+  if(ny<0||(Math.abs(ny)<1e-8&&nx<0)){nx=-nx;ny=-ny}
+  const original=dimensionObstacles([o],defaultScale,style);
+  const originalClip=boundsPenalty(original);
+  let best={mark:o,segs:original,...collisions(original,s),distance:0};
+  if(best.hits){
+   const maxOffset=Math.min(100*s,Math.hypot(W,H)*.42);
+   const step=Math.max(s*2.5,maxOffset/48,0.1);
+   for(let d=step;d<=maxOffset+1e-6;d+=step){
+    for(const sign of [1,-1]){
+     const dx=nx*d*sign,dy=ny*d*sign;
+     const mark={...o,a:{x:o.a.x+dx,y:o.a.y+dy},b:{x:o.b.x+dx,y:o.b.y+dy},_dimensionOrigin:{a:o.a,b:o.b}};
+     // Check only the main graphic here: thin extension lines necessarily start
+     // at the original points and may meet a neighboring arrow there.
+     const segs=dimensionObstacles([mark],defaultScale,style,false);
+     if(boundsPenalty(segs)>originalClip+1e-6)continue;
+     const score=collisions(segs,s);
+     if(score.hits<best.hits||(score.hits===best.hits&&score.depth<best.depth-1e-6)){
+      best={mark,segs,...score,distance:d};
+     }
+    }
+    if(!best.hits)break;
+   }
+   // If no nearby in-bounds lane is clear, keep the least colliding candidate.
+ }
+ result[i]=best.mark;
+ placed.push({segs:best.segs,s});remainingHits+=best.hits;remainingDepth+=best.depth;
+ }
+ // If the longer line anchors a shorter line against a photo edge, try the
+ // short-first order as well, preserving the default whenever it works.
+ if(!reverse&&remainingHits){
+  const alternate=layoutSeparatedDimensions(marks,defaultScale,style,W,H,true);
+  if(alternate.hits<remainingHits||(alternate.hits===remainingHits&&alternate.depth<remainingDepth-1e-6))return alternate.marks;
+ }
+ return reverse?{marks:result,hits:remainingHits,depth:remainingDepth}:result;
+}
+function renderDimensionExtensions(c,marks,defaultScale){
+ c.save();c.lineCap='butt';
+ for(const o of marks){
+  if(!o._dimensionOrigin)continue;
+  const s=o.s||defaultScale,origin=o._dimensionOrigin;
+  c.setLineDash([3*s,2*s]);
+  for(const [a,b] of [[origin.a,o.a],[origin.b,o.b]]){
+   c.strokeStyle='#16222c';strokeLine(c,a,b,1.8*s);
+   c.strokeStyle=o.color;strokeLine(c,a,b,.85*s);
+  }
+ }
+ c.restore();
+}
 function renderAnnotations(c,marks,s,style=endStyle){
  if(style!=='dot'){
-  marks.forEach(o=>renderMark(c,o,o.s||s,false,style));
-  renderLabels(c,marks,s,style);return;
+  const separated=layoutSeparatedDimensions(marks,s,style,c.canvas.width,c.canvas.height);
+  renderDimensionExtensions(c,separated,s);
+  separated.forEach(o=>renderMark(c,o,o.s||s,false,style));
+  renderLabels(c,separated,s,style);return;
  }
  const joined=layoutDotDimensions(marks,s);
  // Draw all shafts first, then exactly one dot at each common endpoint.
@@ -334,7 +422,7 @@ if(o.mode!=='text'){
 function labelOverlap(a,b){return Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t))}
 function segmentHitsBox(a,b,box){let t0=0,t1=1,dx=b.x-a.x,dy=b.y-a.y;for(const [p,q] of [[-dx,a.x-box.l],[dx,box.r-a.x],[-dy,a.y-box.t],[dy,box.b-a.y]]){if(Math.abs(p)<1e-8){if(q<0)return false;continue}let r=q/p;if(p<0){if(r>t1)return false;t0=Math.max(t0,r)}else{if(r<t0)return false;t1=Math.min(t1,r)}}return t0<=t1}
 // Collision geometry includes the shaft, visible strokes, and all end symbols.
-function dimensionObstacles(marks,defaultScale,style=endStyle){
+function dimensionObstacles(marks,defaultScale,style=endStyle,includeExtensions=true){
  const out=[];
  function seg(a,b,r){out.push({a,b,r,l:Math.min(a.x,b.x)-r,rgt:Math.max(a.x,b.x)+r,t:Math.min(a.y,b.y)-r,btm:Math.max(a.y,b.y)+r})}
  for(const o of marks){
@@ -344,6 +432,10 @@ function dimensionObstacles(marks,defaultScale,style=endStyle){
   const ux=dx/len,uy=dy/len,ang=Math.atan2(dy,dx),isTick=style==='slash'||style==='bar',radius=1.65*s;
   const ext=isTick?Math.min(4*s,len/5):0;
   seg({x:a.x-ux*ext,y:a.y-uy*ext},{x:b.x+ux*ext,y:b.y+uy*ext},radius);
+  if(includeExtensions&&o._dimensionOrigin){
+   seg(o._dimensionOrigin.a,a,.9*s);
+   seg(o._dimensionOrigin.b,b,.9*s);
+  }
   for(const [p,t] of [[a,ang],[b,ang+Math.PI]]){
    if(isTick){
     const tick=Math.min(7*s,len/4),theta=ang-(style==='bar'?Math.PI/2:Math.PI/4),tx=tick*Math.cos(theta),ty=tick*Math.sin(theta);
