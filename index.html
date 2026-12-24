@@ -25,12 +25,16 @@ html.fullEditActive,body.fullEditActive{overflow:hidden;overscroll-behavior:none
 @media(max-height:520px) and (orientation:landscape){.workspace.fullEdit>.toolarea{padding:5px 10px;gap:4px}.workspace.fullEdit .editControls{grid-template-columns:1fr;align-items:center}.workspace.fullEdit .editControls .stepLine{grid-column:1/-1;min-height:34px;height:34px}.workspace.fullEdit .seg button{min-height:38px}.workspace.fullEdit .modeBar button{min-height:38px}.workspace.fullEdit .modeBar{gap:6px}.workspace.fullEdit .tools .row{gap:4px}.workspace.fullEdit .toolarea>.section{display:none}}
 .wrap{max-width:760px;grid-template-columns:minmax(0,1fr)}.meta,.workspace,.sticky,#status{grid-column:1}.status:empty{display:none}.status:not(:empty){padding:0 3px;line-height:1.4}.sticky button{font-size:17px;min-height:52px}
 #value:not(.numberDisplay){color:#000000}
+.tools{justify-content:space-between;gap:6px}
+.tools #endStyle{flex:0 0 auto;min-height:42px;max-width:100%;border:1px solid #cbd8e0;border-radius:9px;background:#f8fafb;color:#20384a;font-size:15px;font-weight:700;padding:7px 8px}
+.tools .row{flex:0 1 auto;justify-content:flex-end;gap:5px}
+@media(max-height:520px) and (orientation:landscape){.tools #endStyle{min-height:38px}}
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.12</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.13</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
-<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 寸法を記入</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div class="row tools"><div class="row"><button id="memoToggle" aria-pressed="false">メモを記入</button><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div></div></div>
+<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 寸法を記入</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div class="row tools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="memoToggle" aria-pressed="false">メモを記入</button><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div></div></div>
 <div class="canvasarea" id="stage"><div id="empty" class="empty"><div style="font-size:48px">📐</div><strong>写真を追加して採寸を開始</strong><span>撮影または写真を選択して<br>実測した寸法を書き込みます。</span><button id="demo" class="dark">サンプルで試す</button></div><canvas id="canvas" class="hidden"></canvas></div>
 <div id="zoomBar" class="zoomBar hidden"><span class="zoomHint" id="zoomHint">2本指で拡大・縮小<br>スワイプで画面移動</span><button id="zoomOut" aria-label="縮小">−</button><span id="zoomValue" class="ratio">100%</span><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomReset">元に戻す</button></div><div class="toolarea"><div class="muted">※ 寸法は実測値を入力します。</div></div></section>
 <div id="status" class="status" role="status"></div>
@@ -39,7 +43,7 @@ html.fullEditActive,body.fullEditActive{overflow:hidden;overscroll-behavior:none
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
-const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
+const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let endStyle='arrow';let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
 const status=s=>{$('status').textContent=s};
 function setDirty(){dirty=true}for(const id of ['site','location'])$(id).addEventListener('input',setDirty);
 function checkLoss(){return !dirty||confirm('未保存の変更があります。破棄して続けますか？')}
@@ -70,18 +74,35 @@ function point(e){let r=canvas.getBoundingClientRect();return {x:Math.max(0,Math
 // Classify in photo coordinates; cap positional tolerance at 18 screen pixels.
 function autoDimension(a,b,pixelScale){const dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y),tol=18*pixelScale,slope=Math.tan(8*Math.PI/180);if(dx>0&&dy<=Math.min(dx*slope,tol))return {mode:'h',b:{x:b.x,y:a.y}};if(dy>0&&dx<=Math.min(dy*slope,tol))return {mode:'v',b:{x:a.x,y:b.y}};return {mode:'free',b}}
 function strokeLine(c,a,b,w){c.lineWidth=w;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}
-function renderMark(c,o,s,preview=false){const a=o.a,b=o.b;const lw=2.1*s;c.save();c.lineCap='round';c.lineJoin='round';
+function renderMark(c,o,s,preview=false,style=endStyle){const a=o.a,b=o.b;const lw=2.1*s;c.save();c.lineCap='round';c.lineJoin='round';
 if(o.mode!=='text'){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
- if(len>0){const ux=dx/len,uy=dy/len,ext=Math.min(4*s,len/5),tick=Math.min(7*s,len/4),theta=Math.atan2(dy,dx)-Math.PI/4;
- const tx=tick*Math.cos(theta),ty=tick*Math.sin(theta);
- c.lineCap='butt';
- const ends=[{x:a.x-ux*ext,y:a.y-uy*ext},{x:b.x+ux*ext,y:b.y+uy*ext}];
- for(const width of [lw+1.2*s,lw]){
-  c.strokeStyle=width>lw?'#16222c':o.color;strokeLine(c,ends[0],ends[1],width);
-  for(const p of [a,b])strokeLine(c,{x:p.x-tx,y:p.y-ty},{x:p.x+tx,y:p.y+ty},width);
+ if(len>0){
+  const ux=dx/len,uy=dy/len,ang=Math.atan2(dy,dx),isTick=style==='slash'||style==='bar';
+  const ext=isTick?Math.min(4*s,len/5):0,tick=Math.min(7*s,len/4),theta=ang-(style==='bar'?Math.PI/2:Math.PI/4);
+  const tx=tick*Math.cos(theta),ty=tick*Math.sin(theta),head=Math.min(12*s,len/3);
+  c.lineCap=isTick?'butt':'round';
+  const ends=[{x:a.x-ux*ext,y:a.y-uy*ext},{x:b.x+ux*ext,y:b.y+uy*ext}];
+  for(const width of [lw+1.2*s,lw]){
+   c.strokeStyle=width>lw?'#16222c':o.color;strokeLine(c,ends[0],ends[1],width);
+   if(isTick){for(const p of [a,b])strokeLine(c,{x:p.x-tx,y:p.y-ty},{x:p.x+tx,y:p.y+ty},width)}
+   else if(style==='arrow'){
+    for(const [p,t] of [[a,ang],[b,ang+Math.PI]])for(const d of [-.48,.48])strokeLine(c,p,{x:p.x+head*Math.cos(t+d),y:p.y+head*Math.sin(t+d)},width)
+   }
+  }
+  if(style==='dot'||style==='triangle'){
+   c.strokeStyle='#16222c';c.fillStyle=o.color;c.lineWidth=1.8*s;c.lineJoin='round';
+   for(const [p,t] of [[a,ang],[b,ang+Math.PI]]){
+    c.beginPath();
+    if(style==='dot'){c.arc(p.x,p.y,Math.min(4*s,len/5),0,Math.PI*2)}
+    else{const size=Math.min(12*s,len/3),half=size*.40,bx=p.x+size*Math.cos(t),by=p.y+size*Math.sin(t);
+     c.moveTo(p.x,p.y);c.lineTo(bx-half*Math.sin(t),by+half*Math.cos(t));c.lineTo(bx+half*Math.sin(t),by-half*Math.cos(t));c.closePath();
+    }
+    c.stroke();c.fill();
+   }
+  }
  }
- }}c.restore()}
+}c.restore()}
 function labelOverlap(a,b){return Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t))}
 function segmentHitsBox(a,b,box){let t0=0,t1=1,dx=b.x-a.x,dy=b.y-a.y;for(const [p,q] of [[-dx,a.x-box.l],[dx,box.r-a.x],[-dy,a.y-box.t],[dy,box.b-a.y]]){if(Math.abs(p)<1e-8){if(q<0)return false;continue}let r=q/p;if(p<0){if(r>t1)return false;t0=Math.max(t0,r)}else{if(r<t0)return false;t1=Math.min(t1,r)}}return t0<=t1}
 function layoutLabels(c,marks,defaultScale){
@@ -131,6 +152,13 @@ $('modeToggle').onclick=()=>setEditMode(!editMode);
 function updateStep(){const el=$('instruction'),cancel=$('cancelPoint');cancel.classList.toggle('hidden',!start);el.textContent=!img?'写真を追加してください':mode==='text'?'メモを置く場所をタップ':start?'② 終点をタップ':'① 始点をタップ（方向は自動）';$('memoToggle').textContent=mode==='text'?'寸法に戻る':'メモを記入';$('memoToggle').classList.toggle('active',mode==='text');$('memoToggle').setAttribute('aria-pressed',String(mode==='text'));stage.classList.toggle('moving',!editMode)}
 function drawPoint(c,p,s,clr){c.save();c.lineWidth=2.5*s;c.strokeStyle='#fff';c.beginPath();c.arc(p.x,p.y,9*s,0,Math.PI*2);c.stroke();c.strokeStyle=clr;c.lineWidth=2*s;c.beginPath();c.arc(p.x,p.y,6.5*s,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(p.x-13*s,p.y);c.lineTo(p.x+13*s,p.y);c.moveTo(p.x,p.y-13*s);c.lineTo(p.x,p.y+13*s);c.stroke();c.restore()}
 function draw(){if(!img){updateStep();return}ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0);let s=scale();items.forEach(o=>renderMark(ctx,o,o.s||s));renderLabels(ctx,items,s);if(start){let markerScale=s/Math.max(1,zoom);drawPoint(ctx,start,markerScale,color);if(drag){let mark=autoDimension(start,drag,markerScale);renderMark(ctx,{a:start,...mark,color,value:''},s,true);drawPoint(ctx,mark.b,markerScale,color)}}updateStep()}
+$('endStyle').addEventListener('change',()=>{
+ const next=$('endStyle').value;
+ if(!['arrow','slash','triangle','dot','bar'].includes(next)||next===endStyle)return;
+ endStyle=next;
+ if(items.some(o=>o.mode!=='text'))setDirty();
+ draw();
+});
 $('memoToggle').onclick=()=>{mode=mode==='text'?'auto':'text';start=drag=null;draw()};
 $('cancelPoint').onclick=()=>{start=drag=null;draw();status('始点を指定し直してください。')};
 // Mouse and pen use pointer events. Touch uses native scrolling at 100%.
