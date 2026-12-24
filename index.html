@@ -173,21 +173,49 @@ input:focus,textarea:focus{outline:0;border-color:#6880ee;box-shadow:0 0 0 3px #
 /* Keep the page at 100%; the photo canvas retains its own transform-based zoom. */
 html,body{touch-action:pan-x pan-y}
 select{font-size:16px!important}
+
+/* v1.28: right-thumb photo actions and dimension-number sizing. */
+.wrap{padding-bottom:calc(146px + env(safe-area-inset-bottom,0px))}
+.sticky{position:fixed;bottom:0;left:0;right:0;width:100%;max-width:760px;z-index:5;margin:0 auto;border-radius:18px 18px 0 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:8px;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(9px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-shadow:0 -4px 20px #283e7022}
+.sticky .dockGroup{display:grid;grid-template-columns:1fr;gap:7px;min-width:0}
+.sticky .dockGroup>*{width:100%;min-width:0;min-height:48px;white-space:nowrap;margin:0}
+.sticky .dockExport button{font-size:15px;min-height:48px;box-shadow:none}
+.sticky .dockCapture .filebtn{font-size:17px;font-weight:850;padding:8px 4px}
+.sticky .dockCapture .filebtn:focus-within{outline:3px solid #4aa6df;outline-offset:2px}
+.sticky .dockCapture .filebtn:has(input:disabled){opacity:.45}
+body.fullEditActive .sticky{visibility:hidden;pointer-events:none}
+.dimensionSizeBar{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;background:#edf2ff;border:1px solid #d4defb;color:#334f9d;border-radius:10px}
+.dimensionSizeBar label{flex:1;margin:0;font-size:13px;font-weight:800;white-space:nowrap;color:#334f9d}
+.dimensionSizeBar select{flex:0 0 auto;min-width:83px;max-width:110px;min-height:36px;padding:4px 5px;color:#334f9d;background:white;border:1px solid #c6d5fb;border-radius:8px;font-weight:750}
+.dimensionSizeBar button{min-height:36px;padding:5px 8px;background:white;border:1px solid #c6d5fb;color:#334f9d;font-size:12px;white-space:nowrap;touch-action:manipulation}
+@media(min-width:700px) and (min-height:521px){
+ .wrap{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+ .sticky{grid-template-columns:1fr 1fr}
+ .sticky .dockGroup{grid-template-columns:1fr 1fr}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .workspace.fullEdit .editControls .dimensionSizeBar{grid-column:1/-1}
+ .dimensionSizeBar{min-height:36px;padding:2px 8px}
+ .dimensionSizeBar select,.dimensionSizeBar button{min-height:32px}
+ .wrap{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+ .sticky{grid-template-columns:1fr 1fr}
+ .sticky .dockGroup{grid-template-columns:1fr 1fr}
+}
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.27</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.28</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
-<section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">🖼️ 写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
-<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div id="stampPicker" class="stampPicker hidden" data-category="symbol"><select id="stampCategory" aria-label="スタンプのカテゴリ" disabled><option value="defect">是正・不具合</option><option value="work">施工指示</option><option value="check">検査・進捗</option><option value="build">建築専門</option><option value="symbol" selected>記号</option><option value="memo">自由メモ</option></select><select id="memoToggle" aria-label="スタンプを選ぶ" disabled><option value="stamp:○">○</option></select></div><div class="row tools contextTools" id="contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
+<section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
+<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div id="stampPicker" class="stampPicker hidden" data-category="symbol"><select id="stampCategory" aria-label="スタンプのカテゴリ" disabled><option value="defect">是正・不具合</option><option value="work">施工指示</option><option value="check">検査・進捗</option><option value="build">建築専門</option><option value="symbol" selected>記号</option><option value="memo">自由メモ</option></select><select id="memoToggle" aria-label="スタンプを選ぶ" disabled><option value="stamp:○">○</option></select></div><div class="row tools contextTools" id="contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="dimensionSizeBar" class="dimensionSizeBar hidden"><label for="dimensionSize">次の数字サイズ</label><select id="dimensionSize" aria-label="次の寸法数字の大きさ"><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option></select><button id="resizeAllDimensions" type="button" disabled>全寸法へ反映</button></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
 <div class="canvasarea" id="stage"><div id="empty" class="empty"><div class="emptyMark"><img src="./B02BB692-0998-41D8-8BBF-3A1655606553.png" alt="" width="68" height="68"></div><strong>写真を選んで、採寸スタート！</strong><span>現場写真に実測寸法を書き込めます。</span><button id="demo" class="dark">サンプルで試す</button></div><canvas id="canvas" class="hidden"></canvas></div>
 <div id="zoomBar" class="zoomBar hidden"><span class="zoomHint" id="zoomHint">2本指で拡大・縮小<br>スワイプで画面移動</span><button id="zoomOut" aria-label="縮小">−</button><span id="zoomValue" class="ratio">100%</span><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomReset">元に戻す</button></div><div class="toolarea"><div class="muted">※ 寸法は実測値を入力します。</div></div></section>
 <div id="status" class="status" role="status"></div>
-<div class="sticky"><button class="primary" id="imageShare" disabled>画像保存</button><button class="dark" id="pdfShare" disabled>PDF</button></div></main>
+<div class="sticky" role="group" aria-label="写真の追加と保存"><div class="dockGroup dockExport"><button class="primary" id="imageShare" disabled>画像保存</button><button class="dark" id="pdfShare" disabled>PDF</button></div><div class="dockGroup dockCapture"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">🖼️ 写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div></div></main>
 <div class="overlay hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><form class="dialog" id="form"><h2 id="modalTitle">寸法を入力</h2><div><label id="modalLabel" for="value">実測寸法</label><div class="unit"><input id="value" required maxlength="45" autocomplete="off"><span id="unit">mm</span></div></div><p class="muted" id="modalHelp">実際に測った寸法を入力してください。</p><div class="keypad hidden" id="keypad"><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key=".">.</button><button type="button" data-key="0">0</button><button type="button" data-key="back" class="keyDelete" aria-label="一文字消す">⌫</button><button type="button" data-key="clear" class="keyUtility" style="grid-column:1/-1;min-height:36px">数字を消す</button></div><div class="row"><button type="button" id="cancel">キャンセル</button><button class="primary" type="submit">決定</button></div></form></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
-const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let endStyle='arrow',stampValue='',stampSize=100,lastMemoSelection='stamp:○';const stampGroups=[{"key":"defect","label":"是正・不具合","color":"#c51d2a","values":["要是正","要確認","要交換","要補修","傷","割れ","汚れ","隙間","漏水","施工不良","未施工","干渉"]},{"key":"work","label":"施工指示","color":"#2563eb","values":["取付","撤去","移設","調整","切断","開口","穴あけ","固定","増し締め","補強","養生","シール"]},{"key":"check","label":"検査・進捗","color":"#15803d","values":["確認済","是正済","施工済","検査済","完了","未完了","OK","NG","保留"]},{"key":"build","label":"建築専門","color":"#c65a08","values":["水平","垂直","通り","芯","基準","段差","浮き","納まり","かぶり","貫通","勾配","クリアランス"]},{"key":"symbol","label":"記号","color":"#c51d2a","values":["○","×","△","□","◎","＋","！","？","⚠","✓","①","②","③","④","⑤"]}];const stampColors=Object.fromEntries(stampGroups.flatMap(g=>g.values.map(v=>[v,g.color])));const stampGroupByValue=Object.fromEntries(stampGroups.flatMap(g=>g.values.map(v=>[v,g.key])));const symbolStamps=new Set(stampGroups.find(g=>g.key==='symbol').values);const stampRotations=Object.create(null);const legacyStampColors={'内':'#000000','ﾃﾞｷ':'#000000','欠け':'#c51d2a','要加工':'#1b639b'};let pickerCategory='',memoCategoryLast=Object.create(null);let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
+const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let endStyle='arrow',stampValue='',stampSize=100,dimensionSize=100,lastMemoSelection='stamp:○';const stampGroups=[{"key":"defect","label":"是正・不具合","color":"#c51d2a","values":["要是正","要確認","要交換","要補修","傷","割れ","汚れ","隙間","漏水","施工不良","未施工","干渉"]},{"key":"work","label":"施工指示","color":"#2563eb","values":["取付","撤去","移設","調整","切断","開口","穴あけ","固定","増し締め","補強","養生","シール"]},{"key":"check","label":"検査・進捗","color":"#15803d","values":["確認済","是正済","施工済","検査済","完了","未完了","OK","NG","保留"]},{"key":"build","label":"建築専門","color":"#c65a08","values":["水平","垂直","通り","芯","基準","段差","浮き","納まり","かぶり","貫通","勾配","クリアランス"]},{"key":"symbol","label":"記号","color":"#c51d2a","values":["○","×","△","□","◎","＋","！","？","⚠","✓","①","②","③","④","⑤"]}];const stampColors=Object.fromEntries(stampGroups.flatMap(g=>g.values.map(v=>[v,g.color])));const stampGroupByValue=Object.fromEntries(stampGroups.flatMap(g=>g.values.map(v=>[v,g.key])));const symbolStamps=new Set(stampGroups.find(g=>g.key==='symbol').values);const stampRotations=Object.create(null);const legacyStampColors={'内':'#000000','ﾃﾞｷ':'#000000','欠け':'#c51d2a','要加工':'#1b639b'};let pickerCategory='',memoCategoryLast=Object.create(null);let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
 const status=s=>{$('status').textContent=s};
 function setDirty(){dirty=true}for(const id of ['site','location'])$(id).addEventListener('input',setDirty);
 function checkLoss(){return !dirty||confirm('未保存の変更があります。破棄して続けますか？')}
@@ -470,7 +498,7 @@ function layoutLabels(c,marks,defaultScale,style=endStyle){
  for(const o of ordered){
   const s=o.s||defaultScale,a=o.a,b=o.b,t=o.value,isMemo=o.mode==='text',isStamp=isMemo&&o.stamp===true;
   const isSymbol=isSymbolStamp(o),isPin=isPinStamp(o),pinGap=Math.min(6*s,W/8,H/8);
-  const sizeFactor=isStamp?Math.max(.5,Math.min(2,(Number(o.sizePct)||100)/100)):1;
+  const sizeFactor=isStamp?Math.max(.5,Math.min(2,(Number(o.sizePct)||100)/100)):!isMemo?Math.max(.5,Math.min(2,(Number(o.dimensionSizePct)||100)/100)):1;
   let fs=(isSymbol?24:isMemo?18:22)*s*sizeFactor;
   const weight=isMemo?800:600,padX=isStamp?3*s*sizeFactor:isMemo?6*s:2*s,padY=isStamp?3*s*sizeFactor:isMemo?4*s:1.5*s;
   c.font=weight+' '+fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';let tw=c.measureText(t).width;
@@ -591,7 +619,7 @@ function renderLabels(c,marks,defaultScale,style=endStyle){c.save();const labels
  for(const l of labels){
  c.font=l.weight+' '+l.fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.save();c.translate(l.x,l.y);if(l.angle)c.rotate(l.angle);
  if(l.isStamp){c.strokeStyle='#ffffff';c.lineJoin='round';c.lineWidth=Math.min(2.5*l.s*l.sizeFactor,l.fs*.15);c.strokeText(l.t,0,0)}else if(l.isMemo){const w=l.tw+2*l.px,h=l.fs+2*l.py,r=Math.min(5*l.s,h/2,w/2);c.beginPath();c.moveTo(-w/2+r,-h/2);c.arcTo(w/2,-h/2,w/2,h/2,r);c.arcTo(w/2,h/2,-w/2,h/2,r);c.arcTo(-w/2,h/2,-w/2,-h/2,r);c.arcTo(-w/2,-h/2,w/2,-h/2,r);c.closePath();
- c.fillStyle='#ffffff';c.fill()}else{c.strokeStyle='#000000';c.lineJoin='round';c.lineWidth=Math.min(2.4*l.s,l.fs*.12);c.strokeText(l.t,0,0)}c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}
+ c.fillStyle='#ffffff';c.fill()}else{c.strokeStyle='#000000';c.lineJoin='round';c.lineWidth=Math.min(2.4*l.s*l.sizeFactor,l.fs*.12);c.strokeText(l.t,0,0)}c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}
  // Keep the tiny pinpoint visible on top of the leader; its diameter is independent of stamp size.
  for(const l of labels){
   if(!l.isPin)continue;
@@ -619,7 +647,7 @@ function updateStep(){
   else $('memoToggle').disabled=true;
  $('modeState').textContent=!editMode?'閲覧モード':dim?'寸法記入中':mode==='stamp'?'スタンプ記入中':'メモ記入中';
  $('modeState').classList.toggle('stampMode',editMode&&!dim);
- updateStampSizeUI();stage.classList.toggle('moving',!editMode);
+ updateStampSizeUI();updateDimensionSizeUI();stage.classList.toggle('moving',!editMode);
 }
 function syncStampPicker(value){
   const key=value==='text'?'memo':(stampGroupByValue[value.slice(6)]||'symbol');
@@ -647,6 +675,24 @@ $('stampTool').onclick=()=>{
  if(!img||!editMode||mode!=='auto')return;
  if(!chooseMemoTool(lastMemoSelection))chooseMemoTool('stamp:○');
  start=drag=null;refresh();status(mode==='text'?'メモを置く場所をタップしてください。':'スタンプを置く場所をタップしてください。');
+};
+function updateDimensionSizeUI(){
+ const visible=!!img&&editMode&&mode==='auto';
+ $('dimensionSizeBar').classList.toggle('hidden',!visible);
+ $('dimensionSize').disabled=!visible;
+ $('dimensionSize').value=String(dimensionSize);
+ $('resizeAllDimensions').disabled=!visible||!items.some(o=>o.mode!=='text'&&(Number(o.dimensionSizePct)||100)!==dimensionSize);
+}
+$('dimensionSize').onchange=()=>{
+ const value=Number($('dimensionSize').value);
+ if([50,75,100,125,150,175,200].includes(value))dimensionSize=value;
+ updateDimensionSizeUI();
+};
+$('resizeAllDimensions').onclick=()=>{
+ if(!editMode||mode!=='auto')return;
+ let changed=false;
+ for(const o of items){if(o.mode!=='text'&&(Number(o.dimensionSizePct)||100)!==dimensionSize){o.dimensionSizePct=dimensionSize;changed=true}}
+ if(changed){setDirty();refresh();status('すべての寸法数字を '+dimensionSize+'% に変更しました。')}
 };
 function updateStampSizeUI(){
  $('stampSizeBar').classList.toggle('hidden',!editMode||mode!=='stamp');
@@ -685,7 +731,7 @@ $('cancelPoint').onclick=()=>{start=drag=null;draw();status('始点を指定し�
 // Mouse and pen use pointer events. Touch uses native scrolling at 100%.
 // Do not call window.scrollBy during a gesture or capture touch pointers.
 function within(e){const r=canvas.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
-function tapAt(e){if(!img||!editMode||!within(e))return;const p=point(e),s=scale(),markS=Math.max(s,viewMarkScale);if(mode==='stamp'){items.push({mode:'text',stamp:true,sizePct:stampSize,rotation:stampRotation(stampValue),color:stampColors[stampValue],value:stampValue,a:p,b:p,s:markS});selected=items.length-1;setDirty();refresh();status('スタンプを追加しました。');return}else if(mode==='text'){openEditor({mode,color:'#000000',a:p,b:p,s:markS},-1);start=drag=null}else if(!start){start=p;drag=null;status('② 終点をタップしてください。')}else{const direction=autoDimension(start,p,s/zoom),b=direction.b,min=(endStyle==='dot'?3:6)*s/zoom;if(Math.hypot(b.x-start.x,b.y-start.y)>min){const mark={...direction,color,a:start,s:markS};start=drag=null;openEditor(mark,-1)}else{status('もう少し離れた終点を指定してください。')}}draw()}
+function tapAt(e){if(!img||!editMode||!within(e))return;const p=point(e),s=scale(),markS=Math.max(s,viewMarkScale);if(mode==='stamp'){items.push({mode:'text',stamp:true,sizePct:stampSize,rotation:stampRotation(stampValue),color:stampColors[stampValue],value:stampValue,a:p,b:p,s:markS});selected=items.length-1;setDirty();refresh();status('スタンプを追加しました。');return}else if(mode==='text'){openEditor({mode,color:'#000000',a:p,b:p,s:markS},-1);start=drag=null}else if(!start){start=p;drag=null;status('② 終点をタップしてください。')}else{const direction=autoDimension(start,p,s/zoom),b=direction.b,min=(endStyle==='dot'?3:6)*s/zoom;if(Math.hypot(b.x-start.x,b.y-start.y)>min){const mark={...direction,color,a:start,s:markS,dimensionSizePct:dimensionSize};start=drag=null;openEditor(mark,-1)}else{status('もう少し離れた終点を指定してください。')}}draw()}
 let mouse=null;
 stage.addEventListener('pointerdown',e=>{if(!img||e.pointerType==='touch'||e.button!==0)return;e.preventDefault();stage.setPointerCapture(e.pointerId);mouse={id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY,moved:false}});
 stage.addEventListener('pointermove',e=>{if(!mouse||e.pointerId!==mouse.id||e.pointerType==='touch')return;const dx=e.clientX-mouse.x,dy=e.clientY-mouse.y;if(Math.hypot(dx,dy)>9)mouse.moved=true;if(mouse.moved&&zoom>1.001){panX=mouse.panX+dx;panY=mouse.panY+dy;applyZoom()}});
