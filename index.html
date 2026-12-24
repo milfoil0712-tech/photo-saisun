@@ -151,12 +151,31 @@ input:focus,textarea:focus{outline:0;border-color:#6880ee;box-shadow:0 0 0 3px #
 #pdfShare:disabled{background:#eee8fc;color:#8b79b0;opacity:1;box-shadow:none}
 @media(max-width:360px){.brand{font-size:20px}.empty strong{font-size:17px}.filebtn{font-size:15px}.empty{min-height:245px;padding:18px 9px}}
 
+
+/* Two compact category / stamp selectors. */
+.stampPicker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;--stamp-accent:#c51d2a;--stamp-soft:#fff0f1}
+.stampPicker[data-category="work"]{--stamp-accent:#2563eb;--stamp-soft:#edf4ff}
+.stampPicker[data-category="check"]{--stamp-accent:#15803d;--stamp-soft:#e8f9ed}
+.stampPicker[data-category="build"]{--stamp-accent:#c65a08;--stamp-soft:#fff4e4}
+.stampPicker[data-category="memo"]{--stamp-accent:#6745be;--stamp-soft:#f5efff;grid-template-columns:1fr}
+.stampPicker select{width:100%;min-width:0;min-height:42px;padding:6px 8px;border:1px solid #d5c5f6;border-color:color-mix(in srgb,var(--stamp-accent) 35%,white);border-radius:11px;background:var(--stamp-soft);color:var(--stamp-accent);font-size:16px;font-weight:800;touch-action:manipulation}
+.stampPicker #memoToggle{background:white;border-color:var(--stamp-accent)}
+.contextTools.stampActions{justify-content:flex-end}
+@media(max-width:360px){.stampPicker select{font-size:15px}}
+@media(max-height:520px) and (orientation:landscape){
+ .workspace.fullEdit .editControls{grid-template-columns:minmax(0,1fr) auto}
+ .workspace.fullEdit .editControls .toolSwitch{grid-column:1/-1}
+ .workspace.fullEdit .editControls .stampPicker{grid-column:1}
+ .workspace.fullEdit .editControls .contextTools{grid-column:2}
+ .workspace.fullEdit .editControls .stampSizeBar{grid-column:1/-1}
+ .workspace.fullEdit .stampPicker select{min-height:36px}
+}
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.24</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.25</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">🖼️ 写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
-<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div class="row tools contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><select id="memoToggle" class="hidden" disabled aria-label="メモ・スタンプの種類"><option value="text">✎ メモを記入</option><optgroup label="スタンプ"><option value="stamp:○" selected>○ OK</option><option value="stamp:×">× NG</option><option value="stamp:△">△ 注意</option><option value="stamp:内">内</option><option value="stamp:ﾃﾞｷ">ﾃﾞｷ</option><option value="stamp:傷">傷</option><option value="stamp:欠け">欠け</option><option value="stamp:割れ">割れ</option><option value="stamp:要交換">要交換</option><option value="stamp:要確認">要確認</option><option value="stamp:要加工">要加工</option><option value="stamp:調整">調整</option></optgroup></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
+<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 記入開始</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="toolSwitch" role="group" aria-label="記入する内容"><button type="button" id="dimensionTool" aria-pressed="true"><span class="modeCheck" aria-hidden="true">✓</span>↔ 矢印・寸法</button><button type="button" id="stampTool" aria-pressed="false"><span class="modeCheck" aria-hidden="true">✓</span>スタンプ・メモ</button></div><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div id="stampPicker" class="stampPicker hidden" data-category="symbol"><select id="stampCategory" aria-label="スタンプのカテゴリ" disabled><option value="defect">是正・不具合</option><option value="work">施工指示</option><option value="check">検査・進捗</option><option value="build">建築専門</option><option value="symbol" selected>記号</option><option value="memo">自由メモ</option></select><select id="memoToggle" aria-label="スタンプを選ぶ" disabled><option value="stamp:○">○</option></select></div><div class="row tools contextTools" id="contextTools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div><div id="stampSizeBar" class="stampSizeBar hidden"><span class="sizeLabel">次の印の大きさ</span><button type="button" id="stampSmaller" aria-label="スタンプを小さく">−</button><span id="stampSizeValue" class="sizeValue" aria-live="polite">100%</span><button type="button" id="stampLarger" aria-label="スタンプを大きく">＋</button><button type="button" id="stampRotate" class="hidden" aria-label="90度回転（現在0度）">↻ 0°</button></div></div></div>
 <div class="canvasarea" id="stage"><div id="empty" class="empty"><div class="emptyMark"><img src="./B02BB692-0998-41D8-8BBF-3A1655606553.png" alt="" width="68" height="68"></div><strong>写真を選んで、採寸スタート！</strong><span>現場写真に実測寸法を書き込めます。</span><button id="demo" class="dark">サンプルで試す</button></div><canvas id="canvas" class="hidden"></canvas></div>
 <div id="zoomBar" class="zoomBar hidden"><span class="zoomHint" id="zoomHint">2本指で拡大・縮小<br>スワイプで画面移動</span><button id="zoomOut" aria-label="縮小">−</button><span id="zoomValue" class="ratio">100%</span><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomReset">元に戻す</button></div><div class="toolarea"><div class="muted">※ 寸法は実測値を入力します。</div></div></section>
 <div id="status" class="status" role="status"></div>
@@ -165,7 +184,7 @@ input:focus,textarea:focus{outline:0;border-color:#6880ee;box-shadow:0 0 0 3px #
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
-const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let endStyle='arrow',stampValue='',stampSize=100,lastMemoSelection='stamp:○';const stampRotations={'内':0,'ﾃﾞｷ':0};const stampColors={'○':'#146f38','×':'#c51d2a','△':'#a45a06','傷':'#c51d2a','欠け':'#c51d2a','割れ':'#c51d2a','要交換':'#c51d2a','要確認':'#a45a06','要加工':'#1b639b','調整':'#2456bc','内':'#000000','ﾃﾞｷ':'#000000'};let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
+const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let endStyle='arrow',stampValue='',stampSize=100,lastMemoSelection='stamp:○';const stampGroups=[{"key":"defect","label":"是正・不具合","color":"#c51d2a","values":["要是正","要確認","要交換","要補修","傷","割れ","汚れ","隙間","漏水","施工不良","未施工","干渉"]},{"key":"work","label":"施工指示","color":"#2563eb","values":["取付","撤去","移設","調整","切断","開口","穴あけ","固定","増し締め","補強","養生","シール"]},{"key":"check","label":"検査・進捗","color":"#15803d","values":["確認済","是正済","施工済","検査済","完了","未完了","OK","NG","保留"]},{"key":"build","label":"建築専門","color":"#c65a08","values":["水平","垂直","通り","芯","基準","段差","浮き","納まり","かぶり","貫通","勾配","クリアランス"]},{"key":"symbol","label":"記号","color":"#c51d2a","values":["○","×","△","□","◎","＋","！","？","⚠","✓","①","②","③","④","⑤"]}];const stampColors=Object.fromEntries(stampGroups.flatMap(g=>g.values.map(v=>[v,g.color])));const stampGroupByValue=Object.fromEntries(stampGroups.flatMap(g=>g.values.map(v=>[v,g.key])));const symbolStamps=new Set(stampGroups.find(g=>g.key==='symbol').values);const stampRotations=Object.create(null);const legacyStampColors={'内':'#000000','ﾃﾞｷ':'#000000','欠け':'#c51d2a','要加工':'#1b639b'};let pickerCategory='',memoCategoryLast=Object.create(null);let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
 const status=s=>{$('status').textContent=s};
 function setDirty(){dirty=true}for(const id of ['site','location'])$(id).addEventListener('input',setDirty);
 function checkLoss(){return !dirty||confirm('未保存の変更があります。破棄して続けますか？')}
@@ -342,9 +361,9 @@ function dimensionObstacles(marks,defaultScale,style=endStyle){
  }
  return out;
 }
-function isRotatableStamp(value){return value==='内'||value==='ﾃﾞｷ'}
-function stampRotation(value){return isRotatableStamp(value)?stampRotations[value]:0}
-function isSymbolStamp(o){return o.mode==='text'&&o.stamp===true&&['○','×','△'].includes(o.value)}
+function isRotatableStamp(value){return Object.prototype.hasOwnProperty.call(stampColors,value)||value==='内'||value==='ﾃﾞｷ'}
+function stampRotation(value){return isRotatableStamp(value)?(stampRotations[value]||0):0}
+function isSymbolStamp(o){return o.mode==='text'&&o.stamp===true&&symbolStamps.has(o.value)}
 function isPinStamp(o){return o.mode==='text'&&o.stamp===true&&!isSymbolStamp(o)}
 function distanceToBox(p,b){return Math.hypot(Math.max(b.l-p.x,0,p.x-b.r),Math.max(b.t-p.y,0,p.y-b.b))}
 function layoutLabels(c,marks,defaultScale,style=endStyle){
@@ -463,7 +482,7 @@ function layoutLabels(c,marks,defaultScale,style=endStyle){
     }
    }
   }
-  placed.push({...best,t,fs,s,color:isStamp?(stampColors[t]||'#000000'):isMemo?'#000000':'#f83c42',angle,tw,px,py,weight,isMemo,isStamp,isSymbol,isPin,sizeFactor,source:o});
+  placed.push({...best,t,fs,s,color:isStamp?(o.color||stampColors[t]||legacyStampColors[t]||'#000000'):isMemo?'#000000':'#f83c42',angle,tw,px,py,weight,isMemo,isStamp,isSymbol,isPin,sizeFactor,source:o});
  }
  return placed;
 }
@@ -499,16 +518,29 @@ function updateStep(){
  $('dimensionTool').setAttribute('aria-pressed',String(dim));
  $('stampTool').setAttribute('aria-pressed',String(!dim));
  $('endStyle').classList.toggle('hidden',!dim);$('endStyle').disabled=!dim;
- $('memoToggle').classList.toggle('hidden',dim);$('memoToggle').disabled=dim;
- $('memoToggle').value=mode==='stamp'?'stamp:'+stampValue:mode==='text'?'text':lastMemoSelection;
+ $('stampPicker').classList.toggle('hidden',dim);$('stampCategory').disabled=dim;
+  $('contextTools').classList.toggle('stampActions',!dim);
+  if(!dim)syncStampPicker(mode==='text'?'text':'stamp:'+stampValue);
+  else $('memoToggle').disabled=true;
  $('modeState').textContent=!editMode?'閲覧モード':dim?'寸法記入中':mode==='stamp'?'スタンプ記入中':'メモ記入中';
  $('modeState').classList.toggle('stampMode',editMode&&!dim);
  updateStampSizeUI();stage.classList.toggle('moving',!editMode);
 }
-function chooseMemoTool(value){
+function syncStampPicker(value){
+  const key=value==='text'?'memo':(stampGroupByValue[value.slice(6)]||'symbol');
+  const cat=$('stampCategory'),sel=$('memoToggle');
+  cat.value=key;$('stampPicker').dataset.category=key;
+  const group=stampGroups.find(g=>g.key===key);
+  sel.classList.toggle('hidden',!group);sel.disabled=!group;
+  if(group){
+   if(pickerCategory!==key){sel.replaceChildren(...group.values.map(v=>{const opt=document.createElement('option');opt.value='stamp:'+v;opt.textContent=v;return opt}));pickerCategory=key}
+   sel.value=value;
+  }
+ }
+ function chooseMemoTool(value){
  if(value==='text'){mode='text';lastMemoSelection='text';return true}
  if(value.startsWith('stamp:')&&Object.prototype.hasOwnProperty.call(stampColors,value.slice(6))){
-  mode='stamp';stampValue=value.slice(6);lastMemoSelection=value;return true
+  mode='stamp';stampValue=value.slice(6);lastMemoSelection=value;memoCategoryLast[stampGroupByValue[stampValue]]=value;return true
  }
  return false;
 }
@@ -543,7 +575,13 @@ $('endStyle').addEventListener('change',()=>{
  if(items.some(o=>o.mode!=='text'))setDirty();
  draw();
 });
-$('memoToggle').onchange=()=>{
+$('stampCategory').onchange=()=>{
+  if(!img||!editMode||mode==='auto')return;
+  const key=$('stampCategory').value,group=stampGroups.find(g=>g.key===key);
+  const value=key==='memo'?'text':group?(memoCategoryLast[key]||'stamp:'+group.values[0]):'stamp:○';
+  if(chooseMemoTool(value)){start=drag=null;refresh()}
+ };
+ $('memoToggle').onchange=()=>{
  if(!img||!editMode||mode==='auto')return;
  if(!chooseMemoTool($('memoToggle').value))return;
  start=drag=null;refresh();
