@@ -26,15 +26,15 @@ html.fullEditActive,body.fullEditActive{overflow:hidden;overscroll-behavior:none
 .wrap{max-width:760px;grid-template-columns:minmax(0,1fr)}.meta,.workspace,.sticky,#status{grid-column:1}.status:empty{display:none}.status:not(:empty){padding:0 3px;line-height:1.4}.sticky button{font-size:17px;min-height:52px}
 #value:not(.numberDisplay){color:#000000}
 .tools{justify-content:space-between;gap:6px}
-.tools #endStyle{flex:0 0 auto;min-height:42px;max-width:100%;border:1px solid #cbd8e0;border-radius:9px;background:#f8fafb;color:#20384a;font-size:15px;font-weight:700;padding:7px 8px}
-.tools .row{flex:0 1 auto;justify-content:flex-end;gap:5px}
+.tools #endStyle,.tools #memoToggle{flex:0 0 auto;min-height:42px;max-width:100%;border:1px solid #cbd8e0;border-radius:9px;background:#f8fafb;color:#20384a;font-size:15px;font-weight:700;padding:7px 8px}
+.tools .row{flex:0 1 auto;justify-content:flex-end;gap:5px}.tools #memoToggle{max-width:112px;min-width:0;font-size:14px;padding:7px 5px}.tools #memoToggle.active{background:#126d9a;color:white;border-color:#126d9a}
 @media(max-height:520px) and (orientation:landscape){.tools #endStyle{min-height:38px}}
 </style></head>
 <body>
-<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.13</div></div><button id="newBtn">＋ 新規</button></header>
+<header class="header"><div><div class="brand">写真採寸メモ</div><div class="ver">現場採寸ツール v1.14</div></div><button id="newBtn">＋ 新規</button></header>
 <main class="wrap">
 <section class="card meta"><div class="fields"><div><label for="site">現場名</label><input id="site" placeholder="例：○○ビル"></div><div><label for="location">場所 / 番号</label><input id="location" placeholder="例：1F ①"></div></div><div class="row" style="margin-top:10px"><label class="filebtn primary">📷 撮影<input type="file" id="cameraFile" accept="image/*" capture="environment" aria-label="撮影"></label><label class="filebtn">写真を選ぶ<input type="file" id="photoFile" accept="image/*" aria-label="写真を選ぶ"></label></div><div id="photoStatus" class="photoStatus" role="status">撮影または写真選択で追加できます。</div></section>
-<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 寸法を記入</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div class="row tools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><button id="memoToggle" aria-pressed="false">メモを記入</button><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div></div></div>
+<section class="card workspace" id="photoEditor"><div class="toolarea"><div class="section" style="margin:0"><h2>採寸写真</h2><span class="sub" id="count">寸法 0件</span></div><div id="modeBar" class="modeBar hidden"><div class="modeState" id="modeState">閲覧モード</div><button id="modeToggle" class="primary" aria-pressed="false">✎ 寸法を記入</button></div><div id="viewHint" class="viewHint hidden">写真をスワイプ・拡大して確認できます。</div><div id="editControls" class="editControls hidden"><div class="stepLine"><strong id="instruction">写真を追加してください</strong><button id="cancelPoint" class="hidden">やり直す</button></div><div class="row tools"><select id="endStyle" aria-label="寸法線の端記号"><option value="arrow" selected>↔ 矢印</option><option value="slash">╱─╱ 斜線</option><option value="triangle">◀─▶ 三角</option><option value="dot">●─● 丸点</option><option value="bar">⊣─⊢ 直角</option></select><div class="row"><select id="memoToggle" aria-label="メモ・スタンプ"><option value="auto">メモ・印</option><option value="text">メモを記入</option><optgroup label="スタンプ"><option value="stamp:○">○ OK</option><option value="stamp:×">× NG</option><option value="stamp:△">△ 注意</option><option value="stamp:傷">傷</option><option value="stamp:欠け">欠け</option><option value="stamp:割れ">割れ</option><option value="stamp:要交換">要交換</option><option value="stamp:要確認">要確認</option><option value="stamp:要加工">要加工</option></optgroup></select><button id="undo" disabled>↶ 取消</button><button id="clear" class="danger" disabled>全消去</button></div></div></div></div>
 <div class="canvasarea" id="stage"><div id="empty" class="empty"><div style="font-size:48px">📐</div><strong>写真を追加して採寸を開始</strong><span>撮影または写真を選択して<br>実測した寸法を書き込みます。</span><button id="demo" class="dark">サンプルで試す</button></div><canvas id="canvas" class="hidden"></canvas></div>
 <div id="zoomBar" class="zoomBar hidden"><span class="zoomHint" id="zoomHint">2本指で拡大・縮小<br>スワイプで画面移動</span><button id="zoomOut" aria-label="縮小">−</button><span id="zoomValue" class="ratio">100%</span><button id="zoomIn" aria-label="拡大">＋</button><button id="zoomReset">元に戻す</button></div><div class="toolarea"><div class="muted">※ 寸法は実測値を入力します。</div></div></section>
 <div id="status" class="status" role="status"></div>
@@ -43,11 +43,11 @@ html.fullEditActive,body.fullEditActive{overflow:hidden;overscroll-behavior:none
 <script>
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
-const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let endStyle='arrow';let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
+const stage=$('stage');let editMode=false,returnScroll=0,viewMarkScale=1;let zoom=1,panX=0,panY=0;let endStyle='arrow',stampValue='';const stampColors={'○':'#146f38','×':'#c51d2a','△':'#a45a06','傷':'#c51d2a','欠け':'#c51d2a','割れ':'#c51d2a','要交換':'#c51d2a','要確認':'#a45a06','要加工':'#1b639b'};let img=null,photo='',items=[],mode='auto',color='#f83c42',start=null,drag=null,pending=null,editing=-1,selected=-1,recordId=null,dirty=false,dbPromise;
 const status=s=>{$('status').textContent=s};
 function setDirty(){dirty=true}for(const id of ['site','location'])$(id).addEventListener('input',setDirty);
 function checkLoss(){return !dirty||confirm('未保存の変更があります。破棄して続けますか？')}
-function reset(){editMode=false;photo='';img=null;items=[];recordId=null;start=drag=null;selected=-1;dirty=false;for(const id of ['site','location'])$(id).value='';canvas.classList.add('hidden');$('empty').classList.remove('hidden');stage.classList.remove('ready');$('zoomBar').classList.add('hidden');resetZoom();refresh();photoStatus('撮影または写真選択で追加できます。')}
+function reset(){editMode=false;mode='auto';stampValue='';photo='';img=null;items=[];recordId=null;start=drag=null;selected=-1;dirty=false;for(const id of ['site','location'])$(id).value='';canvas.classList.add('hidden');$('empty').classList.remove('hidden');stage.classList.remove('ready');$('zoomBar').classList.add('hidden');resetZoom();refresh();photoStatus('撮影または写真選択で追加できます。')}
 $('newBtn').onclick=()=>{if(checkLoss())reset()};
 function photoStatus(message,error=false){const el=$('photoStatus');el.textContent=message;el.classList.toggle('error',error);status(message)}
 function loadImage(src){return new Promise((resolve,reject)=>{let i=new Image;const timer=setTimeout(()=>reject(Error('画像の読み込みがタイムアウトしました')),25000);i.onload=()=>{clearTimeout(timer);if(i.naturalWidth&&i.naturalHeight)resolve(i);else reject(Error('画像の寸法を取得できません'))};i.onerror=()=>{clearTimeout(timer);reject(Error('画像形式を読み込めません'))};i.src=src})}
@@ -60,7 +60,7 @@ let loadingPhoto=false;
 async function fromFile(f){if(!f||loadingPhoto)return;if(img&&dirty&&!checkLoss()){photoStatus('写真の変更をキャンセルしました。');return}loadingPhoto=true;for(const id of ['cameraFile','photoFile'])$(id).disabled=true;photoStatus('写真を読み込み中…');
 try{const {a,jpeg}=await decodePhoto(f);await activate(jpeg,[],null,a);setDirty();photoStatus('写真を表示しました。寸法線を書き込めます。')}catch(e){const heic=/\.(heic|heif)$/i.test(f.name||'')||/hei[cf]/i.test(f.type||'');const msg=heic?'HEIC/HEIF形式がこのブラウザで読み込めません。Safariで開くか、スクリーンショット（PNG）にして選択してください。':'写真を表示できませんでした。Safariで開くか、JPEG・PNGの写真を選び直してください。';photoStatus(msg,true)}finally{loadingPhoto=false;for(const id of ['cameraFile','photoFile'])$(id).disabled=false}}
 for(const id of ['cameraFile','photoFile']){const input=$(id);input.addEventListener('change',async()=>{const f=input.files&&input.files[0];try{if(f)await fromFile(f);else photoStatus('写真が選択されていません。')}finally{input.value=''}});input.addEventListener('cancel',()=>photoStatus('写真が選択されていません。'))}
-async function activate(src,arr,id,decoded=null){const next=decoded||await loadImage(src);editMode=false;img=next;photo=src;canvas.width=next.naturalWidth||next.width;canvas.height=next.naturalHeight||next.height;items=arr;recordId=id;start=drag=null;selected=-1;$('empty').classList.add('hidden');canvas.classList.remove('hidden');stage.classList.add('ready');$('zoomBar').classList.remove('hidden');resetZoom();refresh();requestAnimationFrame(()=>{applyZoom();draw()})}
+async function activate(src,arr,id,decoded=null){const next=decoded||await loadImage(src);editMode=false;mode='auto';stampValue='';img=next;photo=src;canvas.width=next.naturalWidth||next.width;canvas.height=next.naturalHeight||next.height;items=arr;recordId=id;start=drag=null;selected=-1;$('empty').classList.add('hidden');canvas.classList.remove('hidden');stage.classList.add('ready');$('zoomBar').classList.remove('hidden');resetZoom();refresh();requestAnimationFrame(()=>{applyZoom();draw()})}
 $('demo').onclick=async()=>{let c=document.createElement('canvas');c.width=1000;c.height=750;let g=c.getContext('2d');g.fillStyle='#d9dfe2';g.fillRect(0,0,1000,750);g.fillStyle='#bcc8d0';g.fillRect(140,125,720,520);g.fillStyle='#394b56';g.fillRect(190,155,620,440);g.fillStyle='#a7c8d2';g.fillRect(212,177,576,396);g.fillStyle='#4d626e';g.fillRect(495,177,10,396);g.fillStyle='#3f5360';g.font='bold 26px sans-serif';g.fillText('採寸練習用サンプル（実測写真ではありません）',220,690);await activate(c.toDataURL('image/jpeg',.92),[],null);$('site').value='サンプル';$('location').value='開口①';setDirty();status('サンプルを読み込みました。')};
 function scale(){return canvas.width/Math.max(1,canvas.clientWidth)}
 function limitPan(){const x=Math.max(0,(canvas.clientWidth*zoom-stage.clientWidth)/2),y=Math.max(0,(canvas.clientHeight*zoom-stage.clientHeight)/2);panX=Math.max(-x,Math.min(x,panX));panY=Math.max(-y,Math.min(y,panY))}
@@ -105,16 +105,47 @@ if(o.mode!=='text'){
 }c.restore()}
 function labelOverlap(a,b){return Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t))}
 function segmentHitsBox(a,b,box){let t0=0,t1=1,dx=b.x-a.x,dy=b.y-a.y;for(const [p,q] of [[-dx,a.x-box.l],[dx,box.r-a.x],[-dy,a.y-box.t],[dy,box.b-a.y]]){if(Math.abs(p)<1e-8){if(q<0)return false;continue}let r=q/p;if(p<0){if(r>t1)return false;t0=Math.max(t0,r)}else{if(r<t0)return false;t1=Math.min(t1,r)}}return t0<=t1}
+// Collision geometry includes the shaft, visible strokes, and all end symbols.
+function dimensionObstacles(marks,defaultScale,style=endStyle){
+ const out=[];
+ function seg(a,b,r){out.push({a,b,r,l:Math.min(a.x,b.x)-r,rgt:Math.max(a.x,b.x)+r,t:Math.min(a.y,b.y)-r,btm:Math.max(a.y,b.y)+r})}
+ for(const o of marks){
+  if(o.mode==='text')continue;
+  const a=o.a,b=o.b,s=o.s||defaultScale,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(!len)continue;
+  const ux=dx/len,uy=dy/len,ang=Math.atan2(dy,dx),isTick=style==='slash'||style==='bar',radius=1.65*s;
+  const ext=isTick?Math.min(4*s,len/5):0;
+  seg({x:a.x-ux*ext,y:a.y-uy*ext},{x:b.x+ux*ext,y:b.y+uy*ext},radius);
+  for(const [p,t] of [[a,ang],[b,ang+Math.PI]]){
+   if(isTick){
+    const tick=Math.min(7*s,len/4),theta=ang-(style==='bar'?Math.PI/2:Math.PI/4),tx=tick*Math.cos(theta),ty=tick*Math.sin(theta);
+    seg({x:p.x-tx,y:p.y-ty},{x:p.x+tx,y:p.y+ty},radius);
+   }else if(style==='arrow'){
+    const head=Math.min(12*s,len/3);
+    for(const d of [-.48,.48])seg(p,{x:p.x+head*Math.cos(t+d),y:p.y+head*Math.sin(t+d)},radius);
+   }else if(style==='dot'){
+    seg(p,p,Math.min(4*s,len/5)+.9*s);
+   }else if(style==='triangle'){
+    const size=Math.min(12*s,len/3),half=size*.40,bx=p.x+size*Math.cos(t),by=p.y+size*Math.sin(t);
+    const u={x:bx-half*Math.sin(t),y:by+half*Math.cos(t)},v={x:bx+half*Math.sin(t),y:by-half*Math.cos(t)};
+    seg(p,u,.9*s);seg(u,v,.9*s);seg(v,p,.9*s);
+    // The center of the filled triangle must be protected too.
+    seg(p,{x:bx,y:by},half+.9*s);
+   }
+  }
+ }
+ return out;
+}
 function layoutLabels(c,marks,defaultScale){
- const placed=[],W=c.canvas.width,H=c.canvas.height;
- // Keep normal dimensions ahead of text notes, so W and H always have priority.
+ const placed=[],W=c.canvas.width,H=c.canvas.height,obstacles=dimensionObstacles(marks,defaultScale);
  const ordered=marks.filter(o=>o.value).sort((a,b)=>(a.mode==='text')-(b.mode==='text'));
- for(const o of ordered){const s=o.s||defaultScale,a=o.a,b=o.b,t=o.value,isMemo=o.mode==='text';let fs=(isMemo?18:22)*s;const weight=isMemo?800:600;const padX=6*s,padY=4*s;
+ for(const o of ordered){
+  const s=o.s||defaultScale,a=o.a,b=o.b,t=o.value,isMemo=o.mode==='text',isStamp=isMemo&&o.stamp===true;
+  let fs=(isStamp&&['○','×','△'].includes(t)?24:isMemo?18:22)*s;const weight=isMemo?800:600,padX=6*s,padY=4*s;
   c.font=weight+' '+fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';let tw=c.measureText(t).width;
   let angle=o.mode==='v'?-Math.PI/2:o.mode==='free'?Math.atan2(b.y-a.y,b.x-a.x):0;
   if(angle>Math.PI/2)angle-=Math.PI;if(angle<-Math.PI/2)angle+=Math.PI;
-  const ac=Math.abs(Math.cos(angle)),as=Math.abs(Math.sin(angle));
-  // Fit the entire label, including its white backing, inside the photo.
+  const ca=Math.cos(angle),sa=Math.sin(angle),ac=Math.abs(ca),as=Math.abs(sa);
   const bw=tw+2*padX,bh=fs+2*padY;
   const fit=Math.min(1,Math.max(1,W-2*s)/(ac*bw+as*bh),Math.max(1,H-2*s)/(as*bw+ac*bh));
   if(fit<1){fs*=fit;c.font=weight+' '+fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';tw=c.measureText(t).width}
@@ -123,24 +154,71 @@ function layoutLabels(c,marks,defaultScale){
   let ux=(b.x-a.x)/len,uy=(b.y-a.y)/len,nx=-uy,ny=ux;
   if(o.mode==='h'){ux=1;uy=0;nx=0;ny=-1}
   if(o.mode==='v'){ux=0;uy=1;nx=1;ny=0}
-  if(o.mode==='free'){if(ny>0){nx=-nx;ny=-ny}}
-  if(o.mode==='text'){ux=1;uy=0;nx=0;ny=-1}
-  const gap=fs/2+py+8*s,steps=[0,.19,-.19,.36,-.36,.49,-.49];
-  const candidates=[];
-  function lineCost(box){let cost=0,cx=(box.l+box.r)/2,cy=(box.t+box.b)/2,ca=Math.cos(angle),sa=Math.sin(angle);const local=p=>({x:(p.x-cx)*ca+(p.y-cy)*sa,y:-(p.x-cx)*sa+(p.y-cy)*ca});const lb={l:-tw/2-px-s,r:tw/2+px+s,t:-fs/2-py-s,b:fs/2+py+s};for(const q of marks){if(q.mode!=='text'&&segmentHitsBox(local(q.a),local(q.b),lb))cost+=220*s}return cost}
-  function add(x,y,rank){x=Math.max(hw,Math.min(W-hw,x));y=Math.max(hh,Math.min(H-hh,y));const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};let overlap=0;for(const q of placed)overlap+=labelOverlap(box,q.box);let dist=Math.hypot(x-base.x,y-base.y);candidates.push({x,y,box,score:overlap*10000+dist+rank*s+lineCost(box),overlap})}
-  if(o.mode==='text')add(base.x,base.y,0);
-  for(let layer=0;layer<7;layer++)for(let sign of [1,-1])for(const f of steps){let offset=(gap+layer*(fs+8*s))*sign;add(base.x+ux*len*f+nx*offset,base.y+uy*len*f+ny*offset,layer*2+(sign<0?3:0))}
-  let best=candidates.reduce((a,b)=>!a||b.score<a.score?b:a,null);
-  // Dense annotations: search nearby unused positions if the normal candidates collide.
-  if(best.overlap>0){const dx=Math.max(hw,12*s),dy=Math.max(hh,12*s);for(let y=hh;y<=H-hh;y+=dy)for(let x=hw;x<=W-hw;x+=dx){const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};if(placed.some(q=>labelOverlap(box,q.box)>0))continue;const score=Math.hypot(x-base.x,y-base.y)+5*s+lineCost(box);if(score<best.score)best={x,y,box,score,overlap:0}}}
-  placed.push({...best,t,fs,s,color:isMemo?'#000000':'#f83c42',angle,tw,px,py,weight,isMemo})
- }return placed
+  if(o.mode==='free'&&ny>0){nx=-nx;ny=-ny}
+  if(isMemo){ux=1;uy=0;nx=0;ny=-1}
+  // Reserve a physical clear gap around each rendered dimension stroke and end.
+  const clearance=7*s,gap=fs/2+py+14*s;
+  function lineHits(x,y,box){
+   let hits=0;
+   for(const q of obstacles){
+    const broad=(Math.SQRT2-1)*q.r+Math.SQRT2*clearance;
+    if(q.rgt+broad<box.l||q.l-broad>box.r||q.btm+broad<box.t||q.t-broad>box.b)continue;
+    const r=q.r+clearance;
+    const local=p=>({x:(p.x-x)*ca+(p.y-y)*sa,y:-(p.x-x)*sa+(p.y-y)*ca});
+    const lb={l:-tw/2-px-r,r:tw/2+px+r,t:-fs/2-py-r,b:fs/2+py+r};
+    if(segmentHitsBox(local(q.a),local(q.b),lb))hits++;
+   }
+   return hits;
+  }
+  let best=null;
+  const tested=new Set();
+  function add(x,y,rank){
+   x=Math.max(hw,Math.min(W-hw,x));y=Math.max(hh,Math.min(H-hh,y));
+   const key=Math.round(x*10)+','+Math.round(y*10);if(tested.has(key))return;tested.add(key);
+   const box={l:x-hw,r:x+hw,t:y-hh,b:y+hh};let overlap=0;
+   for(const q of placed)overlap+=labelOverlap(box,q.box);
+   const hits=lineHits(x,y,box),clean=overlap===0&&hits===0,dist=Math.hypot(x-base.x,y-base.y),score=dist+rank*s;
+   const penalty=overlap/(s*s)+hits*10000;
+   // A clean position always beats a collision, regardless of distance.
+   if(!best||(clean&&!best.clean)||(clean===best.clean&&(penalty<best.penalty||(penalty===best.penalty&&score<best.score))))best={x,y,box,score,overlap,hits,clean,penalty};
+  }
+  if(isMemo)add(base.x,base.y,0);
+  const steps=[0,len*.19,-len*.19,len*.36,-len*.36,len*.49,-len*.49];
+  // Short dimensions may need the label moved beyond the arrow ends.
+  const along=Math.max(len*.65,tw/2+px+12*s);
+  steps.push(along,-along,along+fs,-along-fs);
+  for(let layer=0;layer<7;layer++){
+   for(const sign of [1,-1])for(const shift of steps){
+    const offset=(gap+layer*(fs+8*s))*sign;
+    add(base.x+ux*shift+nx*offset,base.y+uy*shift+ny*offset,layer*2+(sign<0?3:0));
+   }
+   if(best?.clean)break;
+  }
+  // For dense annotations and photo edges, look over the whole photo for a clear area.
+  if(!best?.clean){
+   const dx=Math.max(1,Math.min(hw,12*s)),dy=Math.max(1,Math.min(hh,12*s));
+   const cols=Math.max(1,Math.ceil((W-2*hw)/dx)),rows=Math.max(1,Math.ceil((H-2*hh)/dy));
+   for(let iy=0;iy<=rows;iy++)for(let ix=0;ix<=cols;ix++){
+    add(hw+(W-2*hw)*ix/cols,hh+(H-2*hh)*iy/rows,5);
+   }
+  }
+  placed.push({...best,t,fs,s,color:isStamp?(stampColors[t]||'#000000'):isMemo?'#000000':'#f83c42',angle,tw,px,py,weight,isMemo,isStamp,source:o});
+ }
+ return placed;
 }
-function renderLabels(c,marks,defaultScale){c.save();for(const l of layoutLabels(c,marks,defaultScale)){
+function renderLabels(c,marks,defaultScale){c.save();const labels=layoutLabels(c,marks,defaultScale);
+ for(const l of labels){
+  if(!l.isStamp)continue;
+  const a=l.source.a,b=l.box,near={x:Math.max(b.l,Math.min(b.r,a.x)),y:Math.max(b.t,Math.min(b.b,a.y))};
+  if(Math.hypot(near.x-a.x,near.y-a.y)>2*l.s){
+   c.save();c.lineCap='round';c.strokeStyle='#ffffff';strokeLine(c,a,near,3*l.s);c.strokeStyle=l.color;strokeLine(c,a,near,1.3*l.s);
+   c.fillStyle=l.color;c.strokeStyle='#ffffff';c.lineWidth=1*l.s;c.beginPath();c.arc(a.x,a.y,2.5*l.s,0,Math.PI*2);c.fill();c.stroke();c.restore();
+  }
+ }
+ for(const l of labels){
  c.font=l.weight+' '+l.fs+'px -apple-system,BlinkMacSystemFont,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.save();c.translate(l.x,l.y);if(l.angle)c.rotate(l.angle);
  if(l.isMemo){const w=l.tw+2*l.px,h=l.fs+2*l.py,r=Math.min(5*l.s,h/2,w/2);c.beginPath();c.moveTo(-w/2+r,-h/2);c.arcTo(w/2,-h/2,w/2,h/2,r);c.arcTo(w/2,h/2,-w/2,h/2,r);c.arcTo(-w/2,h/2,-w/2,-h/2,r);c.arcTo(-w/2,-h/2,w/2,-h/2,r);c.closePath();
- c.fillStyle='#ffffff';c.fill()}else{c.strokeStyle='#000000';c.lineJoin='round';c.lineWidth=Math.min(2.4*l.s,l.fs*.12);c.strokeText(l.t,0,0)}c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}c.restore()}
+ c.fillStyle='#ffffff';c.fill();if(l.isStamp){c.strokeStyle=l.color;c.lineWidth=Math.max(1,1.8*l.s);c.stroke()}}else{c.strokeStyle='#000000';c.lineJoin='round';c.lineWidth=Math.min(2.4*l.s,l.fs*.12);c.strokeText(l.t,0,0)}c.fillStyle=l.color;c.fillText(l.t,0,0);c.restore()}c.restore()}
 function updateModeUI(){const loaded=!!img;const full=loaded&&editMode;$('photoEditor').classList.toggle('fullEdit',full);document.documentElement.classList.toggle('fullEditActive',full);document.body.classList.toggle('fullEditActive',full);for(const el of document.querySelectorAll('header,.meta,.sticky,#status'))el.inert=full;$('modeBar').classList.toggle('hidden',!loaded);$('modeBar').classList.toggle('editing',editMode);$('viewHint').classList.toggle('hidden',!loaded||editMode);$('editControls').classList.toggle('hidden',!loaded||!editMode);$('modeState').textContent=editMode?'記入モード':'閲覧モード';$('modeToggle').textContent=editMode?'✓ 記入完了':'✎ 寸法を記入';$('modeToggle').setAttribute('aria-pressed',String(editMode));stage.classList.toggle('editing',editMode)}
 function setEditMode(next){if(!img||next===editMode)return;
 const oldW=Math.max(1,canvas.clientWidth),oldH=Math.max(1,canvas.clientHeight),rx=panX/oldW,ry=panY/oldH;
@@ -149,7 +227,7 @@ requestAnimationFrame(()=>{panX=rx*canvas.clientWidth;panY=ry*canvas.clientHeigh
 status(next?'記入モード：始点と終点をタップしてください。':'閲覧モード：寸法記入はロックされています。')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editMode&&$('modal').classList.contains('hidden'))setEditMode(false)});
 $('modeToggle').onclick=()=>setEditMode(!editMode);
-function updateStep(){const el=$('instruction'),cancel=$('cancelPoint');cancel.classList.toggle('hidden',!start);el.textContent=!img?'写真を追加してください':mode==='text'?'メモを置く場所をタップ':start?'② 終点をタップ':'① 始点をタップ（方向は自動）';$('memoToggle').textContent=mode==='text'?'寸法に戻る':'メモを記入';$('memoToggle').classList.toggle('active',mode==='text');$('memoToggle').setAttribute('aria-pressed',String(mode==='text'));stage.classList.toggle('moving',!editMode)}
+function updateStep(){const el=$('instruction'),cancel=$('cancelPoint');cancel.classList.toggle('hidden',!start);el.textContent=!img?'写真を追加してください':mode==='stamp'?'スタンプ '+stampValue+'：置く場所をタップ':mode==='text'?'メモを置く場所をタップ':start?'② 終点をタップ':'① 始点をタップ（方向は自動）';$('memoToggle').options[0].textContent=mode==='auto'?'メモ・印':'寸法に戻る';$('memoToggle').value=mode==='stamp'?'stamp:'+stampValue:mode==='text'?'text':'auto';$('memoToggle').classList.toggle('active',mode!=='auto');stage.classList.toggle('moving',!editMode)}
 function drawPoint(c,p,s,clr){c.save();c.lineWidth=2.5*s;c.strokeStyle='#fff';c.beginPath();c.arc(p.x,p.y,9*s,0,Math.PI*2);c.stroke();c.strokeStyle=clr;c.lineWidth=2*s;c.beginPath();c.arc(p.x,p.y,6.5*s,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(p.x-13*s,p.y);c.lineTo(p.x+13*s,p.y);c.moveTo(p.x,p.y-13*s);c.lineTo(p.x,p.y+13*s);c.stroke();c.restore()}
 function draw(){if(!img){updateStep();return}ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0);let s=scale();items.forEach(o=>renderMark(ctx,o,o.s||s));renderLabels(ctx,items,s);if(start){let markerScale=s/Math.max(1,zoom);drawPoint(ctx,start,markerScale,color);if(drag){let mark=autoDimension(start,drag,markerScale);renderMark(ctx,{a:start,...mark,color,value:''},s,true);drawPoint(ctx,mark.b,markerScale,color)}}updateStep()}
 $('endStyle').addEventListener('change',()=>{
@@ -159,12 +237,17 @@ $('endStyle').addEventListener('change',()=>{
  if(items.some(o=>o.mode!=='text'))setDirty();
  draw();
 });
-$('memoToggle').onclick=()=>{mode=mode==='text'?'auto':'text';start=drag=null;draw()};
+$('memoToggle').onchange=()=>{
+ const v=$('memoToggle').value;
+ if(v.startsWith('stamp:')&&Object.prototype.hasOwnProperty.call(stampColors,v.slice(6))){stampValue=v.slice(6);mode='stamp'}
+ else mode=v==='text'?'text':'auto';
+ start=drag=null;draw();
+};
 $('cancelPoint').onclick=()=>{start=drag=null;draw();status('始点を指定し直してください。')};
 // Mouse and pen use pointer events. Touch uses native scrolling at 100%.
 // Do not call window.scrollBy during a gesture or capture touch pointers.
 function within(e){const r=canvas.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
-function tapAt(e){if(!img||!editMode||!within(e))return;const p=point(e),s=scale(),markS=Math.max(s,viewMarkScale);if(mode==='text'){openEditor({mode,color:'#000000',a:p,b:p,s:markS},-1);start=drag=null}else if(!start){start=p;drag=null;status('② 終点をタップしてください。')}else{const direction=autoDimension(start,p,s/zoom),b=direction.b,min=6*s/zoom;if(Math.hypot(b.x-start.x,b.y-start.y)>min){const mark={...direction,color,a:start,s:markS};start=drag=null;openEditor(mark,-1)}else{status('もう少し離れた終点を指定してください。')}}draw()}
+function tapAt(e){if(!img||!editMode||!within(e))return;const p=point(e),s=scale(),markS=Math.max(s,viewMarkScale);if(mode==='stamp'){items.push({mode:'text',stamp:true,color:stampColors[stampValue],value:stampValue,a:p,b:p,s:markS});selected=items.length-1;setDirty();refresh();status('スタンプを追加しました。');return}else if(mode==='text'){openEditor({mode,color:'#000000',a:p,b:p,s:markS},-1);start=drag=null}else if(!start){start=p;drag=null;status('② 終点をタップしてください。')}else{const direction=autoDimension(start,p,s/zoom),b=direction.b,min=6*s/zoom;if(Math.hypot(b.x-start.x,b.y-start.y)>min){const mark={...direction,color,a:start,s:markS};start=drag=null;openEditor(mark,-1)}else{status('もう少し離れた終点を指定してください。')}}draw()}
 let mouse=null;
 stage.addEventListener('pointerdown',e=>{if(!img||e.pointerType==='touch'||e.button!==0)return;e.preventDefault();stage.setPointerCapture(e.pointerId);mouse={id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY,moved:false}});
 stage.addEventListener('pointermove',e=>{if(!mouse||e.pointerId!==mouse.id||e.pointerType==='touch')return;const dx=e.clientX-mouse.x,dy=e.clientY-mouse.y;if(Math.hypot(dx,dy)>9)mouse.moved=true;if(mouse.moved&&zoom>1.001){panX=mouse.panX+dx;panY=mouse.panY+dy;applyZoom()}});
